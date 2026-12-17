@@ -88,34 +88,6 @@ export default function RootLayout({
       lang="en"
       className={`${plusJakartaSans.variable} ${spaceGrotesk.variable}`}
     >
-      <head>
-        <link
-          rel="preload"
-          as="image"
-          href="/models/turtle-animated-albedo-1k.jpg"
-          media="(max-width: 899px)"
-        />
-        <link
-          rel="preload"
-          as="fetch"
-          crossOrigin="anonymous"
-          href="/models/turtle-animated-mobile.tmesh"
-          media="(max-width: 899px)"
-        />
-        <link
-          rel="preload"
-          as="image"
-          href="/models/turtle-animated-albedo-2k.jpg"
-          media="(min-width: 900px)"
-        />
-        <link
-          rel="preload"
-          as="fetch"
-          crossOrigin="anonymous"
-          href="/models/turtle-animated-hd.tmesh"
-          media="(min-width: 900px)"
-        />
-      </head>
       <body className="min-h-screen bg-[#091d07] text-white antialiased">
         <a
           href="#main-content"
