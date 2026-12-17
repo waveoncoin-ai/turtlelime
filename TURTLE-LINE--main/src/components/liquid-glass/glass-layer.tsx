@@ -791,17 +791,21 @@ export function GlassLayer({
           if (clear) {
             const o = tuneRef.current.optics
             const luminance = 0.2126 * surface[0] + 0.7152 * surface[1] + 0.0722 * surface[2]
-            // Yours first; on a dark page, the dark glass's own colour before plain black.
-            const custom = o?.tintColor || getComputedStyle(host).getPropertyValue('--glass-tint').trim() || (luminance > 0.5 ? '' : (o?.dark?.tintColor ?? ''))
+            const custom = o?.tintColor || getComputedStyle(host).getPropertyValue('--glass-tint').trim()
             const t = custom ? engine.resolveColor(custom) : null
-            const tc: Rgb = t ? [t[0], t[1], t[2]] : luminance > 0.5 ? [1, 1, 1] : [0, 0, 0]
-            // Light or dark glass: lets the host pick a readable text colour (data-[glass-tone=…]:).
-            const tone = 0.2126 * tc[0] + 0.7152 * tc[1] + 0.0722 * tc[2] > 0.5 ? 'light' : 'dark'
+            // Keep clear glass luminous white/clear by default instead of turning black on dark backgrounds
+            const tc: Rgb = t ? [t[0], t[1], t[2]] : [1, 1, 1]
+            const effectiveLuminance =
+              t && clamp(tuneRef.current.tint ?? 0) > 0.35
+                ? 0.2126 * tc[0] + 0.7152 * tc[1] + 0.0722 * tc[2]
+                : luminance
+            // Keep text contrast aligned with the page surface under clear glass (data-[glass-tone=…]:).
+            const tone = effectiveLuminance > 0.5 ? 'light' : 'dark'
             if (host.dataset.glassTone !== tone) host.dataset.glassTone = tone
-            darkGlass = tone === 'dark'
+            darkGlass = false
             color = [tc, tc]
             // An optional line just inside the rim.
-            const line = darkGlass ? { ...o, ...o?.dark } : o
+            const line = o
             const bc = line?.borderColor && (line.borderAlpha ?? 0) > 0 ? engine.resolveColor(line.borderColor) : null
             border = bc ? [[bc[0], bc[1], bc[2]], [bc[0], bc[1], bc[2]]] : null
             borderAlpha = bc ? clamp((line?.borderAlpha ?? 0) * bc[3]) : 1

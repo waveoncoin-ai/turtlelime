@@ -132,7 +132,7 @@ export function ExpertiseSection({
             <div
               role="tablist"
               aria-label="Service categories"
-              className="mt-5 inline-flex flex-wrap gap-2 rounded-full border border-white/20 bg-[#0d2708]/55 p-1.5 backdrop-blur-md"
+              className="mt-5 inline-flex flex-wrap gap-2 rounded-full border border-white/20 bg-white/5 p-1.5 backdrop-blur-md"
             >
               {(Object.keys(SERVICE_CATEGORIES) as ServiceCategoryId[]).map(
                 (catId) => {
@@ -140,8 +140,6 @@ export function ExpertiseSection({
                   return (
                     <GlassButton
                       key={catId}
-                      material={selected ? "tinted" : "clear"}
-                      tint={0.16}
                       size="sm"
                       tempo="quick"
                       pull={false}
@@ -150,8 +148,8 @@ export function ExpertiseSection({
                       onClick={() => handleCategorySwitch(catId)}
                       className={`text-xs sm:text-sm font-bold ${
                         selected
-                          ? "bg-[#d2ff00] text-[#091d07] shadow-md"
-                          : "border-white/15 bg-white/5 text-white/85 [--glass-tint:#0c2606]"
+                          ? "border-[#d2ff00]/45 bg-white/15 text-[#d2ff00]"
+                          : "border-white/20 bg-white/10 text-white/85"
                       }`}
                     >
                       {SERVICE_CATEGORIES[catId].tabLabel}
@@ -223,14 +221,12 @@ export function ExpertiseSection({
             {/* Fixed-DOM GPU ease-in-out Stepped Cascade Deck */}
             <div className="flex items-center justify-center gap-3 md:gap-5">
               <GlassButton
-                material="clear"
-                tint={0.18}
                 size="md"
                 tempo="quick"
                 pull={false}
                 onClick={handlePrev}
                 aria-label="Previous service"
-                className="relative z-40 hidden md:inline-flex h-11 w-11 shrink-0 !px-0 border-white/55 bg-[#0d2708]/55 text-white [--glass-tint:#0c2606]"
+                className="relative z-40 hidden md:inline-flex h-11 w-11 shrink-0 !px-0 border-white/25 bg-white/10 text-white"
               >
                 <ArrowLeft className="h-5 w-5" aria-hidden="true" />
               </GlassButton>
@@ -318,14 +314,12 @@ export function ExpertiseSection({
               </div>
 
               <GlassButton
-                material="clear"
-                tint={0.18}
                 size="md"
                 tempo="quick"
                 pull={false}
                 onClick={handleNext}
                 aria-label="Next service"
-                className="relative z-40 hidden md:inline-flex h-11 w-11 shrink-0 !px-0 border-white/55 bg-[#0d2708]/55 text-white [--glass-tint:#0c2606]"
+                className="relative z-40 hidden md:inline-flex h-11 w-11 shrink-0 !px-0 border-white/25 bg-white/10 text-white"
               >
                 <ArrowRight className="h-5 w-5" aria-hidden="true" />
               </GlassButton>
@@ -335,14 +329,12 @@ export function ExpertiseSection({
             <div className="mt-4 flex flex-col items-center gap-4">
               <div className="flex items-center justify-center gap-4">
                 <GlassButton
-                  material="clear"
-                  tint={0.18}
                   size="md"
                   tempo="quick"
                   pull={false}
                   onClick={handlePrev}
                   aria-label="Previous service"
-                  className="relative z-40 inline-flex md:hidden w-10 !px-0 border-white/45 bg-[#0d2708]/55 text-white [--glass-tint:#0c2606]"
+                  className="relative z-40 inline-flex md:hidden w-10 !px-0 border-white/25 bg-white/10 text-white"
                 >
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 </GlassButton>
@@ -364,27 +356,23 @@ export function ExpertiseSection({
                 </div>
 
                 <GlassButton
-                  material="clear"
-                  tint={0.18}
                   size="md"
                   tempo="quick"
                   pull={false}
                   onClick={handleNext}
                   aria-label="Next service"
-                  className="relative z-40 inline-flex md:hidden w-10 !px-0 border-white/45 bg-[#0d2708]/55 text-white [--glass-tint:#0c2606]"
+                  className="relative z-40 inline-flex md:hidden w-10 !px-0 border-white/25 bg-white/10 text-white"
                 >
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </GlassButton>
               </div>
 
               <GlassButton
-                material="clear"
-                tint={0.18}
                 size="md"
                 tempo="quick"
                 pull={false}
                 onClick={() => setShowAllGrid(true)}
-                className="border-white/50 bg-[#0d2708]/50 px-5 sm:px-6 text-sm font-semibold text-white [--glass-tint:#0c2606]"
+                className="border-white/25 bg-white/10 px-5 sm:px-6 text-sm font-semibold text-white"
               >
                 <Grid2X2 className="h-4 w-4" aria-hidden="true" />
                 <span>Explore All Services</span>
@@ -423,12 +411,11 @@ export function ExpertiseSection({
 
                 <div className="w-full lg:w-auto shrink-0">
                   <GlassButton
-                    material="tinted"
                     size="lg"
                     tempo="quick"
                     pull={false}
                     onClick={() => onInquireService(activeService.title)}
-                    className="w-full lg:w-auto !h-auto min-h-12 py-3 px-5 whitespace-normal text-center bg-[#d2ff00] text-sm font-bold text-[#091d07] shadow-[0_10px_24px_rgba(210,255,0,0.25)]"
+                    className="w-full lg:w-auto !h-auto min-h-12 py-3 px-5 whitespace-normal text-center border-white/25 bg-white/10 text-sm font-bold text-white"
                   >
                     <span>Inquire About {activeService.title}</span>
                     <ArrowUpRight className="h-4 w-4 shrink-0 stroke-[2.5]" aria-hidden="true" />
@@ -445,13 +432,11 @@ export function ExpertiseSection({
                 All 12 studio capabilities across Web Development &amp; Brand Identity.
               </p>
               <GlassButton
-                material="clear"
-                tint={0.18}
                 size="md"
                 tempo="quick"
                 pull={false}
                 onClick={() => setShowAllGrid(false)}
-                className="border-white/45 bg-[#0d2708]/55 text-xs sm:text-sm font-semibold text-white [--glass-tint:#0c2606]"
+                className="border-white/25 bg-white/10 text-xs sm:text-sm font-semibold text-white"
               >
                 <Layers3 className="h-4 w-4" aria-hidden="true" />
                 <span>Back to Stepped Deck</span>
@@ -516,13 +501,11 @@ export function ExpertiseSection({
                           </div>
 
                           <GlassButton
-                            material="clear"
-                            tint={0.18}
                             size="md"
                             tempo="quick"
                             pull={false}
                             onClick={() => onInquireService(service.title)}
-                            className="mt-6 w-full !h-auto min-h-10 py-2.5 px-4 whitespace-normal text-left justify-between rounded-2xl border-white/20 bg-white/10 text-sm font-semibold text-white [--glass-tint:#0c2606]"
+                            className="mt-6 w-full !h-auto min-h-10 py-2.5 px-4 whitespace-normal text-left justify-between rounded-2xl border-white/25 bg-white/10 text-sm font-semibold text-white"
                           >
                             <span>Discuss {service.title}</span>
                             <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />

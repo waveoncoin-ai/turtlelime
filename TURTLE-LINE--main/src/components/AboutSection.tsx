@@ -140,11 +140,10 @@ export function AboutSection() {
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <GlassButton
                 asChild
-                material="tinted"
                 size="lg"
                 tempo="quick"
                 pull={false}
-                className="w-full sm:w-auto bg-[#d2ff00] font-bold text-[#091d07]"
+                className="w-full sm:w-auto border-white/25 bg-white/10 font-bold text-white"
               >
                 <Link href="#process">
                   <span>See Our Process</span>
@@ -153,12 +152,10 @@ export function AboutSection() {
               </GlassButton>
               <GlassButton
                 asChild
-                material="clear"
-                tint={0.18}
                 size="lg"
                 tempo="quick"
                 pull={false}
-                className="w-full sm:w-auto border-white/35 bg-white/10 font-semibold text-white [--glass-tint:#0c2606]"
+                className="w-full sm:w-auto border-white/25 bg-white/10 font-semibold text-white"
               >
                 <Link href="#works">
                   <span>Explore Selected Works</span>

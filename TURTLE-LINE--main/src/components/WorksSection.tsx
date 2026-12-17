@@ -187,8 +187,6 @@ export function WorksSection({ onStartSimilarProject }: WorksSectionProps) {
                 return (
                   <GlassButton
                     key={option}
-                    material={isSelected ? "tinted" : "clear"}
-                    tint={0.18}
                     size="sm"
                     tempo="quick"
                     pull={false}
@@ -196,8 +194,8 @@ export function WorksSection({ onStartSimilarProject }: WorksSectionProps) {
                     aria-pressed={isSelected}
                     className={`text-xs sm:text-sm font-bold ${
                       isSelected
-                        ? "bg-[#d2ff00] text-[#091d07] shadow-md"
-                        : "border-white/25 bg-[#0e2a08]/55 text-white [--glass-tint:#0c2606]"
+                        ? "border-[#d2ff00]/45 bg-white/15 text-[#d2ff00]"
+                        : "border-white/20 bg-white/10 text-white"
                     }`}
                   >
                     {option}
@@ -242,14 +240,12 @@ export function WorksSection({ onStartSimilarProject }: WorksSectionProps) {
           >
             <div className="flex items-center justify-center gap-3 md:gap-5">
               <GlassButton
-                material="clear"
-                tint={0.18}
                 size="md"
                 tempo="quick"
                 pull={false}
                 onClick={handlePrev}
                 aria-label="Highlight previous project"
-                className="relative z-40 hidden md:inline-flex h-11 w-11 shrink-0 !px-0 border-white/55 bg-[#0d2708]/55 text-white [--glass-tint:#0c2606]"
+                className="relative z-40 hidden md:inline-flex h-11 w-11 shrink-0 !px-0 border-white/25 bg-white/10 text-white"
               >
                 <ArrowLeft className="h-5 w-5" aria-hidden="true" />
               </GlassButton>
@@ -362,14 +358,12 @@ export function WorksSection({ onStartSimilarProject }: WorksSectionProps) {
               </div>
 
               <GlassButton
-                material="clear"
-                tint={0.18}
                 size="md"
                 tempo="quick"
                 pull={false}
                 onClick={handleNext}
                 aria-label="Highlight next project"
-                className="relative z-40 hidden md:inline-flex h-11 w-11 shrink-0 !px-0 border-white/55 bg-[#0d2708]/55 text-white [--glass-tint:#0c2606]"
+                className="relative z-40 hidden md:inline-flex h-11 w-11 shrink-0 !px-0 border-white/25 bg-white/10 text-white"
               >
                 <ArrowRight className="h-5 w-5" aria-hidden="true" />
               </GlassButton>
@@ -379,14 +373,12 @@ export function WorksSection({ onStartSimilarProject }: WorksSectionProps) {
             <div className="mt-2 flex flex-col items-center gap-4">
               <div className="flex items-center justify-center gap-4">
                 <GlassButton
-                  material="clear"
-                  tint={0.18}
                   size="md"
                   tempo="quick"
                   pull={false}
                   onClick={handlePrev}
                   aria-label="Highlight previous project"
-                  className="relative z-40 inline-flex md:hidden w-10 !px-0 border-white/45 bg-[#0d2708]/55 text-white [--glass-tint:#0c2606]"
+                  className="relative z-40 inline-flex md:hidden w-10 !px-0 border-white/25 bg-white/10 text-white"
                 >
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 </GlassButton>
@@ -408,27 +400,23 @@ export function WorksSection({ onStartSimilarProject }: WorksSectionProps) {
                 </div>
 
                 <GlassButton
-                  material="clear"
-                  tint={0.18}
                   size="md"
                   tempo="quick"
                   pull={false}
                   onClick={handleNext}
                   aria-label="Highlight next project"
-                  className="relative z-40 inline-flex md:hidden w-10 !px-0 border-white/45 bg-[#0d2708]/55 text-white [--glass-tint:#0c2606]"
+                  className="relative z-40 inline-flex md:hidden w-10 !px-0 border-white/25 bg-white/10 text-white"
                 >
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </GlassButton>
               </div>
 
               <GlassButton
-                material="clear"
-                tint={0.18}
                 size="md"
                 tempo="quick"
                 pull={false}
                 onClick={() => setShowAllGrid(true)}
-                className="border-white/50 bg-[#0d2708]/50 px-5 sm:px-6 text-sm font-semibold text-white [--glass-tint:#0c2606]"
+                className="border-white/25 bg-white/10 px-5 sm:px-6 text-sm font-semibold text-white"
               >
                 <Grid2X2 className="h-4 w-4" aria-hidden="true" />
                 <span>View All Projects</span>
@@ -445,13 +433,11 @@ export function WorksSection({ onStartSimilarProject }: WorksSectionProps) {
                 {filteredProjects.length === 1 ? "project" : "projects"}
               </p>
               <GlassButton
-                material="clear"
-                tint={0.18}
                 size="md"
                 tempo="quick"
                 pull={false}
                 onClick={() => setShowAllGrid(false)}
-                className="border-white/45 bg-[#0d2708]/55 text-xs sm:text-sm font-semibold text-white [--glass-tint:#0c2606]"
+                className="border-white/25 bg-white/10 text-xs sm:text-sm font-semibold text-white"
               >
                 <Layers3 className="h-4 w-4" aria-hidden="true" />
                 <span>Back to Stepped Deck</span>
@@ -505,13 +491,11 @@ export function WorksSection({ onStartSimilarProject }: WorksSectionProps) {
 
                       <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-4">
                         <GlassButton
-                          material="clear"
-                          tint={0.18}
                           size="sm"
                           tempo="quick"
                           pull={false}
                           onClick={() => setSelectedProject(project)}
-                          className="border-white/20 bg-white/10 text-sm font-bold text-[#d2ff00] [--glass-tint:#0c2606]"
+                          className="border-white/25 bg-white/10 text-sm font-bold text-[#d2ff00]"
                         >
                           <span>Project Overview</span>
                           <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -519,11 +503,9 @@ export function WorksSection({ onStartSimilarProject }: WorksSectionProps) {
 
                         <GlassButton
                           asChild
-                          material="clear"
-                          tint={0.18}
                           size="sm"
                           tempo="quick"
-                          className="h-9 w-9 !px-0 border-white/30 bg-white/10 text-white [--glass-tint:#0c2606]"
+                          className="h-9 w-9 !px-0 border-white/25 bg-white/10 text-white"
                         >
                           <Link
                             href={`/works/${project.slug}`}
@@ -558,14 +540,12 @@ export function WorksSection({ onStartSimilarProject }: WorksSectionProps) {
           >
             <div className="absolute right-4 top-4 sm:right-5 sm:top-5 z-10">
               <GlassButton
-                material="clear"
-                tint={0.18}
                 size="md"
                 tempo="quick"
                 pull={false}
                 onClick={() => setSelectedProject(null)}
                 aria-label="Close project details"
-                className="w-10 !px-0 border-white/25 bg-white/10 text-white [--glass-tint:#0c2606]"
+                className="w-10 !px-0 border-white/25 bg-white/10 text-white"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </GlassButton>
@@ -647,12 +627,10 @@ export function WorksSection({ onStartSimilarProject }: WorksSectionProps) {
               <div className="mt-6 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-between gap-3">
                 <GlassButton
                   asChild
-                  material="clear"
-                  tint={0.18}
                   size="md"
                   tempo="quick"
                   pull={false}
-                  className="w-full sm:w-auto border-white/35 bg-white/10 text-sm font-semibold text-white [--glass-tint:#0c2606]"
+                  className="w-full sm:w-auto border-white/25 bg-white/10 text-sm font-semibold text-white"
                 >
                   <Link href={`/works/${selectedProject.slug}`}>
                     <span>Dedicated Project Page</span>
@@ -661,7 +639,6 @@ export function WorksSection({ onStartSimilarProject }: WorksSectionProps) {
                 </GlassButton>
 
                 <GlassButton
-                  material="tinted"
                   size="md"
                   tempo="quick"
                   pull={false}
@@ -670,7 +647,7 @@ export function WorksSection({ onStartSimilarProject }: WorksSectionProps) {
                     setSelectedProject(null);
                     onStartSimilarProject(title);
                   }}
-                  className="w-full sm:w-auto bg-[#d2ff00] px-6 text-sm font-bold text-[#091d07]"
+                  className="w-full sm:w-auto border-white/25 bg-white/10 px-6 text-sm font-bold text-white"
                 >
                   <span>Start a Similar Project</span>
                   <ArrowUpRight className="h-4 w-4 shrink-0 stroke-[2.5]" aria-hidden="true" />

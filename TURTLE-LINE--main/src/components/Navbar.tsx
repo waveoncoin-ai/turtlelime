@@ -94,62 +94,63 @@ export function Navbar({ isSubpage = false }: { isSubpage?: boolean }) {
       }`}
     >
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6 lg:px-8">
-        <Link
-          href={isSubpage ? "/" : "#hero"}
-          className="group min-w-0 shrink-0 rounded-xl focus-visible:outline-none"
-          aria-label="Turtlelime Home"
-        >
-          <BrandLogo />
-        </Link>
-
-        {/* Desktop Liquid Glass Navigation */}
-        <nav aria-label="Primary navigation" className="hidden lg:flex items-center">
-          <GlassButtonGroup
-            aria-label="Primary navigation"
-            material="clear"
-            tint={0.16}
-            size="lg"
-            tempo="quick"
-            className="border-white/25 bg-white/10 text-white shadow-[0_14px_34px_rgba(4,16,3,0.35)] [--glass-tint:#0c2606]"
+        <div className="flex items-center gap-6 lg:gap-10 xl:gap-14">
+          <Link
+            href={isSubpage ? "/" : "#hero"}
+            className="group min-w-0 shrink-0 rounded-xl focus-visible:outline-none"
+            aria-label="Turtlelime Home"
           >
-            {NAV_ITEMS.map((item, idx) => {
-              const isActive = !isSubpage && activeId === item.id;
-              return (
-                <React.Fragment key={item.id}>
-                  <GlassButtonGroupItem
-                    asChild
-                    className={`px-4 xl:px-5 text-sm font-semibold transition-colors duration-200 ${
-                      isActive
-                        ? "bg-white/18 text-[#d2ff00] shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_2px_10px_rgba(0,0,0,0.2)]"
-                        : "text-white/90 hover:text-white"
-                    }`}
-                  >
-                    <Link
-                      href={resolveHref(item.href)}
-                      onClick={() => setActiveId(item.id)}
-                      aria-current={isActive ? "page" : undefined}
+            <BrandLogo />
+          </Link>
+
+          {/* Desktop Liquid Glass Navigation — positioned beside logo like reference */}
+          <nav aria-label="Primary navigation" className="hidden lg:flex items-center">
+            <GlassButtonGroup
+              aria-label="Primary navigation"
+              material="clear"
+              tint={0.08}
+              size="lg"
+              tempo="quick"
+              className="border-white/25 bg-white/10 text-white shadow-[0_14px_34px_rgba(4,16,3,0.35)]"
+            >
+              {NAV_ITEMS.map((item, idx) => {
+                const isActive = !isSubpage && activeId === item.id;
+                return (
+                  <React.Fragment key={item.id}>
+                    <GlassButtonGroupItem
+                      asChild
+                      className={`px-4 xl:px-5 text-sm font-semibold transition-colors duration-200 ${
+                        isActive
+                          ? "bg-white/18 text-[#d2ff00] shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_2px_10px_rgba(0,0,0,0.2)]"
+                          : "text-white/90 hover:text-white"
+                      }`}
                     >
-                      {item.label}
-                    </Link>
-                  </GlassButtonGroupItem>
-                  {idx === 0 && (
-                    <GlassButtonGroupSeparator className="bg-white/30" />
-                  )}
-                </React.Fragment>
-              );
-            })}
-          </GlassButtonGroup>
-        </nav>
+                      <Link
+                        href={resolveHref(item.href)}
+                        onClick={() => setActiveId(item.id)}
+                        aria-current={isActive ? "page" : undefined}
+                      >
+                        {item.label}
+                      </Link>
+                    </GlassButtonGroupItem>
+                    {idx === 0 && (
+                      <GlassButtonGroupSeparator className="bg-white/30" />
+                    )}
+                  </React.Fragment>
+                );
+              })}
+            </GlassButtonGroup>
+          </nav>
+        </div>
 
         {/* Right Actions */}
         <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
           <GlassButton
             asChild
-            material="tinted"
             size="md"
             tempo="quick"
             pull={false}
-            className="!h-9 sm:!h-10 bg-[#d2ff00] px-3.5 sm:px-5 text-xs sm:text-sm font-bold text-[#091d07] shadow-[0_8px_24px_rgba(210,255,0,0.28)]"
+            className="!h-9 sm:!h-10 border-white/25 bg-white/10 px-3.5 sm:px-5 text-xs sm:text-sm font-bold text-white"
           >
             <Link href={resolveHref("#contact")}>
               <span>Let&apos;s Talk</span>
@@ -158,13 +159,11 @@ export function Navbar({ isSubpage = false }: { isSubpage?: boolean }) {
           </GlassButton>
 
           <GlassButton
-            material="clear"
-            tint={0.18}
             size="md"
             tempo="quick"
             pull={false}
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="!h-9 w-9 sm:!h-10 sm:w-10 !px-0 border-white/25 bg-[#123309]/70 text-white [--glass-tint:#0c2606] lg:hidden"
+            className="!h-9 w-9 sm:!h-10 sm:w-10 !px-0 border-white/25 bg-white/10 text-white lg:hidden"
             aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={mobileOpen}
             aria-controls="mobile-nav-drawer"
@@ -208,11 +207,10 @@ export function Navbar({ isSubpage = false }: { isSubpage?: boolean }) {
             })}
             <GlassButton
               asChild
-              material="tinted"
               size="lg"
               tempo="quick"
               pull={false}
-              className="mt-2 w-full rounded-2xl bg-[#d2ff00] !h-auto min-h-12 py-3 px-4 whitespace-normal text-center text-sm sm:text-base font-bold text-[#091d07]"
+              className="mt-2 w-full rounded-2xl border-white/25 bg-white/10 !h-auto min-h-12 py-3 px-4 whitespace-normal text-center text-sm sm:text-base font-bold text-white"
             >
               <Link
                 href={resolveHref("#contact")}

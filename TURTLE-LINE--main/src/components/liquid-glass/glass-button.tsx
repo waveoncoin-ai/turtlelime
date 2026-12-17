@@ -23,7 +23,7 @@ import { Button } from '@ui-sdk/react/button'
 import { Children, cloneElement, type ComponentProps, type ReactElement, type ReactNode } from 'react'
 
 import type { GlassTempo } from './engine'
-import { GlassLayer, GlassSwap, type GlassMaterial } from './glass-layer'
+import { GlassLayer, GlassSwap, type GlassMaterial, type GlassOptics } from './glass-layer'
 
 export type GlassButtonSize = 'sm' | 'md' | 'lg' | 'xl'
 
@@ -53,11 +53,23 @@ const sizes: Record<GlassButtonSize, string> = {
   xl: 'h-16 gap-2.5 px-8 text-lg [&_svg]:size-5',
 }
 
+const CLEAR_BUTTON_OPTICS: GlassOptics = {
+  tintColor: '#ffffff',
+  borderColor: '#ffffff',
+  borderAlpha: 0.34,
+  borderWidth: 1,
+  inner: 0.06,
+  reflection: 0.12,
+  shadow: 0.22,
+  rim: 1.75,
+  fresnel: 2.1,
+  refraction: 1.25,
+}
+
 // The look before the glass draws (first paint, and the permanent look without WebGL2).
 const fallback: Record<GlassMaterial, string> = {
-  // Text follows the glass's own tone once it draws, so it reads on any backdrop.
   clear:
-    'border border-black/10 bg-white/60 text-neutral-900 shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900',
+    'border border-white/30 bg-white/10 text-white shadow-sm backdrop-blur-md',
   tinted: '',
 }
 
@@ -67,7 +79,7 @@ export function GlassButton({
   size = 'md',
   icon,
   iconPosition = 'end',
-  tint,
+  tint = 0.04,
   pull = true,
   asChild = false,
   tempo,
@@ -83,7 +95,12 @@ export function GlassButton({
   // The glass layer must be the host's first child.
   const content = (label: ReactNode) => (
     <>
-      <GlassLayer material={material} tint={tint} pull={pull} />
+      <GlassLayer
+        material={material}
+        tint={tint}
+        pull={pull}
+        optics={material === 'clear' ? CLEAR_BUTTON_OPTICS : undefined}
+      />
       {/* A label or an icon that changes comes in out of a blur, as in every glass button (GlassSwap). */}
       {icon && iconPosition === 'start' && <GlassSwap>{icon}</GlassSwap>}
       <GlassSwap>{label}</GlassSwap>

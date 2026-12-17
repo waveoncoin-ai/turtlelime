@@ -55,11 +55,9 @@ export default async function ProjectDetailPage({
         <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
           <GlassLinkButton
             href="/#works"
-            material="clear"
-            tint={0.18}
             size="md"
             tempo="quick"
-            className="border-white/25 bg-[#0d2609]/65 text-xs sm:text-sm font-semibold text-white [--glass-tint:#0c2606]"
+            className="border-white/25 bg-white/10 text-xs sm:text-sm font-semibold text-white"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>Back to All Works</span>
@@ -139,11 +137,10 @@ export default async function ProjectDetailPage({
               <div className="mt-8 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-between gap-4">
                 <GlassLinkButton
                   href="/#contact"
-                  material="tinted"
                   size="lg"
                   tempo="quick"
                   pull={false}
-                  className="w-full sm:w-auto bg-[#d2ff00] text-sm font-bold text-[#091d07]"
+                  className="w-full sm:w-auto border-white/25 bg-white/10 text-sm font-bold text-white"
                 >
                   <span>Start a Similar Project</span>
                   <ArrowUpRight className="h-4 w-4 shrink-0 stroke-[2.5]" aria-hidden="true" />
@@ -152,24 +149,20 @@ export default async function ProjectDetailPage({
                 <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
                   <GlassLinkButton
                     href={`/works/${prevProject.slug}`}
-                    material="clear"
-                    tint={0.18}
                     size="sm"
                     tempo="quick"
                     pull={false}
-                    className="flex-1 sm:flex-initial border-white/25 bg-white/10 text-xs font-semibold text-white [--glass-tint:#0c2606]"
+                    className="flex-1 sm:flex-initial border-white/25 bg-white/10 text-xs font-semibold text-white"
                   >
                     <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span className="truncate">{prevProject.title}</span>
                   </GlassLinkButton>
                   <GlassLinkButton
                     href={`/works/${nextProject.slug}`}
-                    material="clear"
-                    tint={0.18}
                     size="sm"
                     tempo="quick"
                     pull={false}
-                    className="flex-1 sm:flex-initial border-white/25 bg-white/10 text-xs font-semibold text-white [--glass-tint:#0c2606]"
+                    className="flex-1 sm:flex-initial border-white/25 bg-white/10 text-xs font-semibold text-white"
                   >
                     <span className="truncate">{nextProject.title}</span>
                     <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

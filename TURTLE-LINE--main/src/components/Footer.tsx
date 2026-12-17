@@ -22,10 +22,10 @@ export function Footer({ isSubpage = false }: { isSubpage?: boolean }) {
             </p>
             <GlassLinkButton
               href={resolveHref("#contact")}
-              material="tinted"
               size="sm"
               tempo="quick"
-              className="mt-5 bg-[#d2ff00] px-5 text-xs font-bold text-[#091d07]"
+              pull={false}
+              className="mt-5 border-white/25 bg-white/10 px-5 text-xs font-bold text-white"
             >
               <span>Start a Conversation</span>
               <ArrowUpRight className="h-3.5 w-3.5 stroke-[2.5]" aria-hidden="true" />

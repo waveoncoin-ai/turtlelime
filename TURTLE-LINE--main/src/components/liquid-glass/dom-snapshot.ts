@@ -782,7 +782,9 @@ export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: D
     const opacity = parentOpacity * Number(style.opacity)
     if (opacity < 0.01) return
     const position = isDeferred || element === root ? '' : style.position
-    if (position === 'fixed' || position === 'sticky') {
+    const zIndexNum = Number(style.zIndex)
+    const isBackdropFixed = position === 'fixed' && Number.isFinite(zIndexNum) && zIndexNum <= 0
+    if ((position === 'fixed' || position === 'sticky') && !isBackdropFixed) {
       deferred.push({ element, opacity: parentOpacity })
       found?.pinned.push(element)
       return

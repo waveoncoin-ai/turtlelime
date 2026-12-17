@@ -461,12 +461,10 @@ export const ContactSection = forwardRef<ContactSectionHandle>(
                           )}
                         {serverFeedback.type === "unconfigured" && (
                           <GlassButton
-                            material="clear"
-                            tint={0.22}
                             size="sm"
                             tempo="quick"
                             onClick={copyBriefToClipboard}
-                            className="mt-3 border-amber-200/40 bg-black/25 text-xs font-semibold text-amber-100 [--glass-tint:#1f1604]"
+                            className="mt-3 border-amber-200/35 bg-white/10 text-xs font-semibold text-amber-100"
                           >
                             {copied ? (
                               <>
@@ -494,11 +492,10 @@ export const ContactSection = forwardRef<ContactSectionHandle>(
                   <GlassButton
                     type="submit"
                     disabled={submitting}
-                    material="tinted"
                     size="lg"
                     tempo="quick"
                     pull={false}
-                    className="w-full sm:w-auto bg-[#d2ff00] px-7 text-sm font-bold text-[#091d07] shadow-[0_10px_28px_rgba(210,255,0,0.28)]"
+                    className="w-full sm:w-auto border-white/25 bg-white/10 px-7 text-sm font-bold text-white"
                   >
                     <Send className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{submitting ? "Sending..." : "Send Project Inquiry"}</span>
