@@ -3,9 +3,19 @@
 import React, { useEffect, useRef, useState } from "react";
 
 interface HeroAnimatedTurtleProps {
-  meshUrl?: string;
-  textureUrl?: string;
+  compactMeshUrl?: string;
+  hdMeshUrl?: string;
+  fallbackMeshUrl?: string;
+  compactTextureUrl?: string;
+  hdTextureUrl?: string;
   prefersReducedMotion?: boolean;
+}
+
+interface DecodedMesh {
+  vertexBytes: Uint8Array<ArrayBuffer>;
+  indexBytes: Uint8Array<ArrayBuffer>;
+  indexCount: number;
+  isUint16: boolean;
 }
 
 const VS = `#version 300 es
@@ -85,9 +95,124 @@ function pulse(t: number, a: number, b: number, r = 0.11): number {
   return smooth(a - r, a, t) * (1 - smooth(b, b + r, t));
 }
 
+async function decodeMeshBuffer(rawBuf: ArrayBuffer): Promise<DecodedMesh> {
+  let buf = rawBuf;
+  const head = new Uint8Array(buf, 0, Math.min(4, buf.byteLength));
+  // If gzip-compressed, decode natively via Web Streams DecompressionStream
+  if (head.length >= 2 && head[0] === 0x1f && head[1] === 0x8b) {
+    const ds = new DecompressionStream("gzip");
+    buf = await new Response(new Blob([buf]).stream().pipeThrough(ds)).arrayBuffer();
+  }
+
+  const bytes = new Uint8Array(buf);
+  const view = new DataView(buf);
+
+  // Check for "TMS1" compact SoA-delta container
+  if (
+    bytes.length >= 16 &&
+    bytes[0] === 0x54 &&
+    bytes[1] === 0x4d &&
+    bytes[2] === 0x53 &&
+    bytes[3] === 0x31
+  ) {
+    const verts = view.getUint32(4, true);
+    const indexCount = view.getUint32(8, true);
+    const flags = view.getUint32(12, true);
+    const isUint16 = (flags & 1) === 1;
+
+    const dx = new Int16Array(buf, 16, verts);
+    const dy = new Int16Array(buf, 16 + verts * 2, verts);
+    const dz = new Int16Array(buf, 16 + verts * 4, verts);
+    const dnx = new Int8Array(buf, 16 + verts * 6, verts);
+    const dny = new Int8Array(buf, 16 + verts * 7, verts);
+    const dnz = new Int8Array(buf, 16 + verts * 8, verts);
+    const nw = new Int8Array(buf, 16 + verts * 9, verts);
+    const du = new Uint16Array(buf, 16 + verts * 10, verts);
+    const dv = new Uint16Array(buf, 16 + verts * 12, verts);
+
+    const outVertsBuf = new ArrayBuffer(verts * 14);
+    const outView = new DataView(outVertsBuf);
+    let px = 0;
+    let py = 0;
+    let pz = 0;
+    let pnx = 0;
+    let pny = 0;
+    let pnz = 0;
+    let pu = 0;
+    let pv = 0;
+
+    for (let i = 0; i < verts; i++) {
+      const o = i * 14;
+      px = ((px + dx[i]) << 16) >> 16;
+      py = ((py + dy[i]) << 16) >> 16;
+      pz = ((pz + dz[i]) << 16) >> 16;
+      pnx = ((pnx + dnx[i]) << 24) >> 24;
+      pny = ((pny + dny[i]) << 24) >> 24;
+      pnz = ((pnz + dnz[i]) << 24) >> 24;
+      pu = (pu + du[i]) & 0xffff;
+      pv = (pv + dv[i]) & 0xffff;
+
+      outView.setInt16(o, px, true);
+      outView.setInt16(o + 2, py, true);
+      outView.setInt16(o + 4, pz, true);
+      outView.setInt8(o + 6, pnx);
+      outView.setInt8(o + 7, pny);
+      outView.setInt8(o + 8, pnz);
+      outView.setInt8(o + 9, nw[i]);
+      outView.setUint16(o + 10, pu, true);
+      outView.setUint16(o + 12, pv, true);
+    }
+
+    const iBase = 16 + verts * 14;
+    if (isUint16) {
+      const dIdx = new Uint16Array(buf, iBase, indexCount);
+      const outIdx = new Uint16Array(indexCount);
+      let pIdx = 0;
+      for (let i = 0; i < indexCount; i++) {
+        pIdx = (pIdx + dIdx[i]) & 0xffff;
+        outIdx[i] = pIdx;
+      }
+      return {
+        vertexBytes: new Uint8Array(outVertsBuf),
+        indexBytes: new Uint8Array(outIdx.buffer),
+        indexCount,
+        isUint16: true,
+      };
+    }
+
+    const dIdx = new Int32Array(buf, iBase, indexCount);
+    const outIdx = new Uint32Array(indexCount);
+    let pIdx = 0;
+    for (let i = 0; i < indexCount; i++) {
+      pIdx = (pIdx + dIdx[i]) >>> 0;
+      outIdx[i] = pIdx;
+    }
+    return {
+      vertexBytes: new Uint8Array(outVertsBuf),
+      indexBytes: new Uint8Array(outIdx.buffer),
+      indexCount,
+      isUint16: false,
+    };
+  }
+
+  // Fallback raw uncompressed format ([verts, indexCount, interleaved verts, uint32 indices])
+  const verts = view.getUint32(0, true);
+  const indexCount = view.getUint32(4, true);
+  const split = 8 + verts * 14;
+  return {
+    vertexBytes: new Uint8Array(buf.slice(8, split)),
+    indexBytes: new Uint8Array(buf.slice(split)),
+    indexCount,
+    isUint16: false,
+  };
+}
+
 export function HeroAnimatedTurtle({
-  meshUrl = "/models/turtle-animated.bin",
-  textureUrl = "/models/turtle-animated-albedo.jpg",
+  compactMeshUrl = "/models/turtle-animated-mobile.tmesh",
+  hdMeshUrl = "/models/turtle-animated-hd.tmesh",
+  fallbackMeshUrl = "/models/turtle-animated.bin",
+  compactTextureUrl = "/models/turtle-animated-albedo-1k.jpg",
+  hdTextureUrl = "/models/turtle-animated-albedo-2k.jpg",
   prefersReducedMotion = false,
 }: HeroAnimatedTurtleProps) {
   const modelCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -143,6 +268,25 @@ export function HeroAnimatedTurtle({
     let onVisibilityChange: (() => void) | null = null;
     let img: HTMLImageElement | null = null;
 
+    const navConn = (
+      navigator as Navigator & {
+        connection?: { saveData?: boolean; effectiveType?: string };
+      }
+    ).connection;
+    const slowNetwork =
+      Boolean(navConn?.saveData) ||
+      navConn?.effectiveType === "2g" ||
+      navConn?.effectiveType === "slow-2g" ||
+      navConn?.effectiveType === "3g";
+    const useCompact = window.innerWidth < 900 || slowNetwork;
+    const supportsGzipStream = typeof DecompressionStream !== "undefined";
+    const selectedMeshUrl = supportsGzipStream
+      ? useCompact
+        ? compactMeshUrl
+        : hdMeshUrl
+      : fallbackMeshUrl;
+    const selectedTextureUrl = useCompact ? compactTextureUrl : hdTextureUrl;
+
     (async () => {
       try {
         const imagePromise = new Promise<HTMLImageElement>((resolve, reject) => {
@@ -151,20 +295,17 @@ export function HeroAnimatedTurtle({
           el.decoding = "async";
           el.onload = () => resolve(el);
           el.onerror = () => reject(new Error("Failed to load turtle texture"));
-          el.src = textureUrl;
+          el.src = selectedTextureUrl;
         });
 
-        const meshPromise = fetch(meshUrl, { signal: abortCtrl.signal }).then(
-          async (res) => {
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            return res.arrayBuffer();
-          }
-        );
+        const meshPromise = fetch(selectedMeshUrl, {
+          signal: abortCtrl.signal,
+        }).then(async (res) => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return decodeMeshBuffer(await res.arrayBuffer());
+        });
 
-        const [loadedImg, meshBuf] = await Promise.all([
-          imagePromise,
-          meshPromise,
-        ]);
+        const [loadedImg, mesh] = await Promise.all([imagePromise, meshPromise]);
         if (disposed) return;
 
         vShader = compileShader(gl.VERTEX_SHADER, VS);
@@ -187,25 +328,15 @@ export function HeroAnimatedTurtle({
           albedo: gl.getUniformLocation(program, "albedo"),
         };
 
-        const a = new Uint8Array(meshBuf);
-        const [vertices, indexCount] = new Uint32Array(a.buffer, 0, 2);
-
         vbo = gl.createBuffer();
         gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
-        gl.bufferData(
-          gl.ARRAY_BUFFER,
-          a.subarray(8, 8 + vertices * 14),
-          gl.STATIC_DRAW
-        );
+        gl.bufferData(gl.ARRAY_BUFFER, mesh.vertexBytes, gl.STATIC_DRAW);
 
         ibo = gl.createBuffer();
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
-        gl.bufferData(
-          gl.ELEMENT_ARRAY_BUFFER,
-          a.subarray(8 + vertices * 14),
-          gl.STATIC_DRAW
-        );
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indexBytes, gl.STATIC_DRAW);
 
+        const indexType = mesh.isUint16 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT;
         const attribs: Array<[number, number, number, number]> = [
           [0, 3, gl.SHORT, 0],
           [1, 4, gl.BYTE, 6],
@@ -256,7 +387,8 @@ export function HeroAnimatedTurtle({
 
         const resize = () => {
           if (disposed) return;
-          const dpr = Math.min(2.25, window.devicePixelRatio || 1);
+          const maxDpr = window.innerWidth < 768 ? 1.5 : 2.1;
+          const dpr = Math.min(maxDpr, window.devicePixelRatio || 1);
           const cw = Math.max(1, Math.round(cv.clientWidth * dpr));
           const ch = Math.max(1, Math.round(cv.clientHeight * dpr));
           if (cv.width !== cw || cv.height !== ch) {
@@ -379,7 +511,7 @@ export function HeroAnimatedTurtle({
             offset
           );
           gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-          gl.drawElements(gl.TRIANGLES, indexCount, gl.UNSIGNED_INT, 0);
+          gl.drawElements(gl.TRIANGLES, mesh.indexCount, indexType, 0);
 
           const unit = scale * cv.height * 0.5;
           drawMusic(
@@ -543,7 +675,14 @@ export function HeroAnimatedTurtle({
       if (fShader) gl.deleteShader(fShader);
       if (program) gl.deleteProgram(program);
     };
-  }, [meshUrl, textureUrl, prefersReducedMotion]);
+  }, [
+    compactMeshUrl,
+    hdMeshUrl,
+    fallbackMeshUrl,
+    compactTextureUrl,
+    hdTextureUrl,
+    prefersReducedMotion,
+  ]);
 
   return (
     <div className="relative h-full w-full overflow-hidden">

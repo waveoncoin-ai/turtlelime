@@ -118,8 +118,11 @@ export function HeroSection({ onSelectExpertise }: HeroSectionProps) {
       {/* Animated Rhythm Turtle Canvas centered over shared seamless HeroBackdrop */}
       <div className="absolute inset-0 z-0">
         <HeroAnimatedTurtle
-          meshUrl="/models/turtle-animated.bin"
-          textureUrl="/models/turtle-animated-albedo.jpg"
+          compactMeshUrl="/models/turtle-animated-mobile.tmesh"
+          hdMeshUrl="/models/turtle-animated-hd.tmesh"
+          fallbackMeshUrl="/models/turtle-animated.bin"
+          compactTextureUrl="/models/turtle-animated-albedo-1k.jpg"
+          hdTextureUrl="/models/turtle-animated-albedo-2k.jpg"
           prefersReducedMotion={Boolean(prefersReducedMotion)}
         />
       </div>
