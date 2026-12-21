@@ -1,0 +1,13 @@
+{
+  "name": "turtlelime-portfolio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "build": "node verify.mjs"
+  },
+  "dependencies": {
+    "sirv": "^3.0.1"
+  }
+}
