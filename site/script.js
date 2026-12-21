@@ -1809,6 +1809,21 @@ function createMediaViewer() {
   const fill = bar.querySelector('.film-bar__fill');
   const timeEl = bar.querySelector('.film-bar__time');
   box.appendChild(bar);
+  const arrowSvg = (dir) =>
+    `<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${dir < 0 ? '<path d="M11.5 7H2.5M6.5 3L2.5 7l4 4"/>' : '<path d="M2.5 7h9M7.5 3l4 4-4 4"/>'}</svg>`;
+  const prevBtn = document.createElement('button');
+  prevBtn.className = 'menu-btn lab-viewer__arrow lab-viewer__arrow--prev glass';
+  prevBtn.type = 'button';
+  prevBtn.hidden = true;
+  prevBtn.setAttribute('aria-label', 'Previous image');
+  prevBtn.innerHTML = arrowSvg(-1);
+  const nextBtn = document.createElement('button');
+  nextBtn.className = 'menu-btn lab-viewer__arrow lab-viewer__arrow--next glass';
+  nextBtn.type = 'button';
+  nextBtn.hidden = true;
+  nextBtn.setAttribute('aria-label', 'Next image');
+  nextBtn.innerHTML = arrowSvg(1);
+  box.append(prevBtn, nextBtn);
   document.body.appendChild(box);
   const resume = new Map(); // a film's src → where it was left, while on the site
   let cur = null;          // { media, from, ratio, at, to, film } while a picture is open
@@ -1898,6 +1913,9 @@ function createMediaViewer() {
     held = from;
     const to = fitRect(ratio);
     cur = { media, from, ratio, at: performance.now(), to, src, film: false, gallery };
+    const showGalleryArrows = !!(gallery && gallery.count() > 1);
+    prevBtn.hidden = !showGalleryArrows;
+    nextBtn.hidden = !showGalleryArrows;
     if (gallery) warmAround(gallery);
     if (media.tagName === 'VIDEO') videoSound.claim('viewer', media); // heard over the gallery
     if (!motion) { place(media, to); return; }
@@ -2108,6 +2126,10 @@ function createMediaViewer() {
   // Clicks on the controls stay with them (a click elsewhere closes).
   bar.addEventListener('click', (e) => e.stopPropagation());
   bar.addEventListener('pointermove', (e) => { e.stopPropagation(); cursorTag.hide(); wake(); });
+  prevBtn.addEventListener('click', (e) => { e.stopPropagation(); step(-1); });
+  nextBtn.addEventListener('click', (e) => { e.stopPropagation(); step(1); });
+  prevBtn.addEventListener('pointermove', (e) => { e.stopPropagation(); cursorTag.hide(); });
+  nextBtn.addEventListener('pointermove', (e) => { e.stopPropagation(); cursorTag.hide(); });
   function endFilm() {
     if (!cur || !cur.film) return;
     const v = cur.media;
@@ -2251,7 +2273,7 @@ function createMediaViewer() {
   let touch = null;
   let swipedAt = 0;
   box.addEventListener('pointerdown', (e) => {
-    if (e.pointerType !== 'touch' || !cur || !cur.gallery || touch || bar.contains(e.target)) return;
+    if (e.pointerType !== 'touch' || !cur || !cur.gallery || touch || bar.contains(e.target) || prevBtn.contains(e.target) || nextBtn.contains(e.target)) return;
     touch = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, on: false, t: performance.now(), vx: 0 };
   });
   box.addEventListener('pointermove', (e) => {
@@ -2690,6 +2712,17 @@ function setupLabView(shots) {
     e.preventDefault();
   });
 
+  // Left / right navigation buttons for moving images horizontally in Journal.
+  const prevArrow = view.querySelector('#labPrev');
+  const nextArrow = view.querySelector('#labNext');
+  const nudgeStrip = (dir) => {
+    if (!active || feed || mediaViewer.isOpen) return;
+    target = snapped(target + dir * step());
+    wake();
+  };
+  if (prevArrow) prevArrow.addEventListener('click', (e) => { e.stopPropagation(); nudgeStrip(1); });
+  if (nextArrow) nextArrow.addEventListener('click', (e) => { e.stopPropagation(); nudgeStrip(-1); });
+
   new ResizeObserver(() => { if (active) build(); }).observe(track);
 
   // ---- feed view (desktop) ----
@@ -2848,6 +2881,7 @@ function setupLabView(shots) {
   // nothing while dragging the strip.
   const tagFor = (el) => (dragging || mediaViewer.isOpen ? null
     : el && el.closest('.lab-shot') ? 'Enlarge'
+    : el && el.closest('a, button') ? null
     : feedable() ? (feed ? 'Slider view' : 'Feed view') : null);
   view.addEventListener('pointermove', (e) => {
     if (e.pointerType === 'touch') return;
