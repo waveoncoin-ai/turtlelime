@@ -16,7 +16,7 @@ const PROJECTS = [
   {
     "id": "limeora",
     "title": "Limeora",
-    "fields": ["Brandin / Packaging"],
+    "fields": ["Branding / Packaging"],
     "description": "Branding and packaging for Limeora natural cosmetics.",
     "featured": true,
     "thumbnail": "media/projects/limeora/img_5515.png",

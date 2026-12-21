@@ -1,22 +1,25 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="UTF-8" />
-<!-- Pages live at their own addresses (/work/<id>, /works…): the site's
+  <meta charset="UTF-8" />
+  <!-- Pages live at their own addresses (/work/<id>, /works…): the site's
      files are always found from the top. -->
-<base href="/" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Tullypop — Turtlelime</title>
-<meta name="description" content="Naming, logo and packaging for Tullypop energy drink." />
-<link rel="icon" href="/media/turtlelime-mark.png" type="image/png" />
-<link rel="apple-touch-icon" href="/media/turtlelime-mark.png" />
-<meta property="og:type" content="website" />
-<meta property="og:site_name" content="Turtlelime" />
-<meta property="og:title" content="Tullypop — Turtlelime" />
-<meta property="og:description" content="Naming, logo and packaging for Tullypop energy drink." />
-<meta property="og:image" content="/media/projects/tullypop/img_5502.png" />
-<meta name="twitter:card" content="summary_large_image" />
-<script type="application/ld+json">
+  <base href="/" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tullypop — Turtlelime</title>
+  <meta name="description"
+    content="An independent creative studio working across brand identity, packaging and the web." />
+  <link rel="icon" href="/media/turtlelime-mark.png" type="image/png" />
+  <link rel="apple-touch-icon" href="/media/turtlelime-mark.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Turtlelime" />
+  <meta property="og:title" content="Tullypop — Turtlelime" />
+  <meta property="og:description"
+    content="An independent creative studio working across brand identity, packaging and the web." />
+  <meta property="og:image" content="/media/projects/tullypop/img_5502.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "Organization",
@@ -25,208 +28,220 @@
   "knowsAbout": ["Brand identity", "Packaging", "Web development", "UI and UX", "E-commerce"]
 }
 </script>
-<!-- The typed lines are measured against Proto Mono (see setupTypewriter),
+  <!-- The typed lines are measured against Proto Mono (see setupTypewriter),
      so the face is fetched in parallel with the stylesheet. crossorigin is
      required for font preloads, even same-origin. -->
-<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/ProtoMono-Medium.woff2">
-<link rel="preload" as="image" href="assets/turtle.jpg">
-<link rel="stylesheet" href="styles.css" />
-<script>
-  // Synchronous on purpose: hides the typed text before the first paint so
-  // it can't flash in fully formed. setupTypewriter removes the class; with
-  // no JS the text simply stays visible.
-  document.documentElement.classList.add('type-armed');
-  // The background film eases in on load (setupBackdropVideo): keep it
-  // hidden until then so it can't flash up first. Not for reduced motion,
-  // nor for direct links to a project page, Works or the Journal (no film there).
-  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/ProtoMono-Medium.woff2">
+  <link rel="preload" as="image" href="assets/turtle.jpg">
+  <link rel="stylesheet" href="styles.css" />
+  <script>
+    // Synchronous on purpose: hides the typed text before the first paint so
+    // it can't flash in fully formed. setupTypewriter removes the class; with
+    // no JS the text simply stays visible.
+    document.documentElement.classList.add('type-armed');
+    // The background film eases in on load (setupBackdropVideo): keep it
+    // hidden until then so it can't flash up first. Not for reduced motion,
+    // nor for direct links to a project page, Works or the Journal (no film there).
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
       !/^\/(works|journal)$|^\/work\//.test(location.pathname) &&
       !/^#(works$|work\/|journal$|lab$)/.test(location.hash)) {
-    document.documentElement.classList.add('bg-pending');
-  }
-</script>
+      document.documentElement.classList.add('bg-pending');
+    }
+  </script>
 </head>
+
 <body>
 
-<div class="backdrop" aria-hidden="true">
-  <video id="bgVideo" muted loop playsinline preload="none"
-         poster="assets/turtle.jpg" data-src="assets/turtle.mp4"></video>
-</div>
+  <div class="backdrop" aria-hidden="true">
+    <video id="bgVideo" muted loop playsinline preload="none" poster="assets/turtle.jpg"
+      data-src="assets/turtle.mp4"></video>
+  </div>
 
-<main class="page">
+  <main class="page">
 
-  <!-- Works page (Figma 132:2), at /works: every project, in two columns
+    <!-- Works page (Figma 132:2), at /works: every project, in two columns
        inside a frosted panel, under the header; the page scrolls. Built from
        PROJECTS by setupWorksView. First in the page so the header, which
        comes after it, sits on top of it as it scrolls. -->
-  <section class="works-view" id="worksView" aria-label="All works" hidden>
-    <div class="works-view__panel glass"></div>
-    <p class="works-view__footer">&copy; 2026 TURTLELIME &mdash; All Rights Reserved</p>
-  </section>
-  <!-- Project page (Figma 125:221), opened from a project's thumbnail
+    <section class="works-view" id="worksView" aria-label="All works" hidden>
+      <div class="works-view__panel glass"></div>
+      <p class="works-view__footer">&copy; 2026 TURTLELIME &mdash; All Rights Reserved</p>
+    </section>
+    <!-- Project page (Figma 125:221), opened from a project's thumbnail
        ("Explore") at #work/<id>. Filled from PROJECTS by setupProjectView;
        the home page's backdrop, centre column, projects and footer are
        hidden while it shows. Before the header in the page, like the Works
        page, so the header sits on top of it as it scrolls (phones). -->
-  <section class="project-view" id="projectView" aria-labelledby="projectTitle" hidden>
-    <div class="project-view__info">
-      <div class="project-view__meta">
-        <h1 class="project-view__title" id="projectTitle"></h1>
-        <div class="project-view__fields"></div>
-        <p class="project-view__year"></p>
+    <section class="project-view" id="projectView" aria-labelledby="projectTitle" hidden>
+      <div class="project-view__info">
+        <div class="project-view__meta">
+          <h1 class="project-view__title" id="projectTitle"></h1>
+          <div class="project-view__fields"></div>
+          <p class="project-view__year"></p>
+        </div>
+        <p class="project-view__desc"></p>
+        <div class="project-view__credits" hidden></div>
       </div>
-      <p class="project-view__desc"></p>
-      <div class="project-view__credits" hidden></div>
-    </div>
-    <div class="project-view__gallery glass">
-      <div class="project-view__scroll" tabindex="0" aria-label="Project images"></div>
-    </div>
-    <!-- Phones: the page's footer, under the images (the page scrolls here). -->
-    <p class="project-view__footer">&copy; 2026 TURTLELIME &mdash; All Rights Reserved</p>
-  </section>
+      <div class="project-view__gallery glass">
+        <div class="project-view__scroll" tabindex="0" aria-label="Project images"></div>
+      </div>
+      <!-- Phones: the page's footer, under the images (the page scrolls here). -->
+      <p class="project-view__footer">&copy; 2026 TURTLELIME &mdash; All Rights Reserved</p>
+    </section>
 
-  <!-- Blurs the Works cards (and, on phones, a project's page) as they scroll under the header (setupWorksView). -->
-  <div class="header-veil" id="headerVeil" aria-hidden="true"></div>
+    <!-- Blurs the Works cards (and, on phones, a project's page) as they scroll under the header (setupWorksView). -->
+    <div class="header-veil" id="headerVeil" aria-hidden="true"></div>
 
-  <!-- Journal page (Figma 134:54, first called Laboratory), at /journal
+    <!-- Journal page (Figma 134:54, first called Laboratory), at /journal
        (old #lab and #journal links still open it): personal and experimental
        single shots (content/lab.js) in a strip that slides sideways and
        loops — wheel, drag or arrow keys — over a line about the page.
        Built by setupLabView. Before the header, like the Works page. -->
-  <section class="lab-view" id="labView" aria-label="Journal" hidden>
-    <div class="lab-view__panel glass">
-      <div class="lab-view__inner">
-        <p class="lab-view__bar">Journal</p>
-        <!-- Figma 139:2: three set lines, fading out towards the last. -->
-        <p class="lab-view__title"><span class="lab-view__title-text"><span>Character studies, visual experiments</span> <span>and ideas from around the</span> <span>Turtlelime studio.</span></span></p>
-        <div class="lab-view__track" tabindex="0" role="region" aria-label="Journal shots — scroll or use the arrow keys"></div>
-        <!-- Feed view (desktop: a click on the page, "Feed view" at the
+    <section class="lab-view" id="labView" aria-label="Journal" hidden>
+      <div class="lab-view__panel glass">
+        <div class="lab-view__inner">
+          <p class="lab-view__bar">Journal</p>
+          <!-- Figma 139:2: three set lines, fading out towards the last. -->
+          <p class="lab-view__title"><span class="lab-view__title-text"><span>Character studies, visual
+                experiments</span> <span>and ideas from around the</span> <span>Turtlelime studio.</span></span></p>
+          <div class="lab-view__track" tabindex="0" role="region"
+            aria-label="Journal shots — scroll or use the arrow keys"></div>
+          <!-- Feed view (desktop: a click on the page, "Feed view" at the
              pointer): every shot in a masonry grid that scrolls. -->
-        <div class="lab-view__grid" role="region" aria-label="Journal shots" hidden><div class="lab-view__grid-inner"></div></div>
+          <div class="lab-view__grid" role="region" aria-label="Journal shots" hidden>
+            <div class="lab-view__grid-inner"></div>
+          </div>
+        </div>
       </div>
-    </div>
-    <p class="lab-view__footer">&copy; 2026 TURTLELIME &mdash; All Rights Reserved</p>
-  </section>
+      <p class="lab-view__footer">&copy; 2026 TURTLELIME &mdash; All Rights Reserved</p>
+    </section>
 
-  <!-- Top left: menu button + identity (Figma 116:4) -->
-  <header class="top">
-    <!-- Figma 120:138: icon-only button — a 2 × 2 grid of 4 px squares.
+    <!-- Top left: menu button + identity (Figma 116:4) -->
+    <header class="top">
+      <!-- Figma 120:138: icon-only button — a 2 × 2 grid of 4 px squares.
          The squares take the button's text colour (white on hover). -->
-    <button class="menu-btn menu-btn--icon glass" type="button" id="menuToggle" aria-label="Menu"
-            aria-expanded="false" aria-controls="menuPanel">
-      <span class="menu-btn__grid" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-    </button>
-    <!-- The identity block is the link home (setupHomeLink). -->
-    <a class="ident" href="./" id="homeLink">
-      <h1>Turtlelime</h1>
-      <p>independent creative studio</p>
-      <p>[India]<span id="clock">[--:--:--]</span></p>
-    </a>
-  </header>
+      <button class="menu-btn menu-btn--icon glass" type="button" id="menuToggle" aria-label="Menu"
+        aria-expanded="false" aria-controls="menuPanel">
+        <span class="menu-btn__grid" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      </button>
+      <!-- The identity block is the link home (setupHomeLink). -->
+      <a class="ident" href="./" id="homeLink">
+        <h1>Turtlelime</h1>
+        <p>independent creative studio</p>
+        <p>[India]<span id="clock">[--:--:--]</span></p>
+      </a>
+    </header>
 
-  <!-- Open menu (Figma 124:169): pages under the header. Shown by the MENU
+    <!-- Open menu (Figma 124:169): pages under the header. Shown by the MENU
        button (setupMenu); the current page has the white fill. -->
-  <nav class="menu-panel glass" id="menuPanel" aria-label="Site" hidden>
-    <ul class="menu-panel__list">
-      <li><button class="menu-panel__item is-current" type="button" aria-current="page" data-page="home">home</button></li>
-      <li><button class="menu-panel__item" type="button" data-page="works">Our Work</button></li>
-      <li><button class="menu-panel__item" type="button" data-page="lab">Insights</button></li>
-      <li><button class="menu-panel__item" type="button" data-page="info">Meet Tully</button></li>
-      <li><a class="menu-panel__item" href="mailto:hello@turtlelime.com" data-page="contact">CONTACT</a></li>
-      <li><a class="menu-panel__item" href="https://www.instagram.com/tl_turtlelime/" target="_blank" rel="noopener" data-page="instagram">INSTAGRAM</a></li>
-    </ul>
-  </nav>
+    <nav class="menu-panel glass" id="menuPanel" aria-label="Site" hidden>
+      <ul class="menu-panel__list">
+        <li><button class="menu-panel__item is-current" type="button" aria-current="page" data-page="home">home</button>
+        </li>
+        <li><button class="menu-panel__item" type="button" data-page="works">Our Work</button></li>
+        <li><button class="menu-panel__item" type="button" data-page="lab">Journal</button></li>
+        <li><button class="menu-panel__item" type="button" data-page="info">Meet Tully</button></li>
+        <li><a class="menu-panel__item" href="mailto:hello@turtlelime.com" data-page="contact">CONTACT</a></li>
+        <li><a class="menu-panel__item" href="https://www.instagram.com/tl_turtlelime/" target="_blank" rel="noopener"
+            data-page="instagram">INSTAGRAM</a></li>
+      </ul>
+    </nav>
 
-  <!-- Interface sounds on / off (Figma 126:242 on, 126:245 off): a speaker
+    <!-- Interface sounds on / off (Figma 126:242 on, 126:245 off): a speaker
        with sound waves, or with a cross. Browsers keep page audio silent
        until the visitor clicks or presses a key, so this gives a first-time
        visitor something to click. Shown by setupHoverSound on hover-capable
        devices; the choice is remembered. -->
-  <button class="menu-btn sound-btn glass" type="button" id="soundToggle" aria-pressed="false"
-          aria-label="Turn interface sounds on" hidden>
-    <svg class="sound-btn__icon" viewBox="16 16 12.0585 10" width="12.0585" height="10" fill="none"
-         stroke="currentColor" stroke-width="1.20585" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M20.6029 16.3971L18.6943 18.3057C18.59 18.41 18.5378 18.4622 18.477 18.4994C18.423 18.5325 18.3642 18.5569 18.3027 18.5716C18.2333 18.5883 18.1596 18.5883 18.0121 18.5883H16.9647C16.627 18.5883 16.4582 18.5883 16.3292 18.654C16.2158 18.7118 16.1235 18.8041 16.0657 18.9175C16 19.0465 16 19.2153 16 19.553V22.447C16 22.7847 16 22.9535 16.0657 23.0825C16.1235 23.1959 16.2158 23.2882 16.3292 23.346C16.4582 23.4117 16.627 23.4117 16.9647 23.4117H18.0121C18.1596 23.4117 18.2333 23.4117 18.3027 23.4284C18.3642 23.4431 18.423 23.4675 18.477 23.5005C18.5378 23.5378 18.59 23.59 18.6943 23.6943L20.6029 25.6029C20.8612 25.8612 20.9903 25.9903 21.1012 25.9991C21.1974 26.0066 21.2914 25.9677 21.3541 25.8943C21.4263 25.8098 21.4263 25.6271 21.4263 25.2619V16.7381C21.4263 16.3729 21.4263 16.1902 21.3541 16.1057C21.2914 16.0323 21.1974 15.9934 21.1012 16.0009C20.9903 16.0097 20.8612 16.1388 20.6029 16.3971Z"/>
-      <path class="sound-btn__on" d="M26.7007 16.7795C27.5552 17.9674 28.0585 19.4249 28.0585 21C28.0585 22.5751 27.5552 24.0326 26.7007 25.2205M24.2874 18.5883C24.7642 19.2719 25.0439 20.1033 25.0439 21C25.0439 21.8967 24.7642 22.7281 24.2874 23.4117"/>
-      <path class="sound-btn__off" d="M28.0585 19.1912L24.441 22.8088M24.441 19.1912L28.0585 22.8088"/>
-    </svg>
-  </button>
+    <button class="menu-btn sound-btn glass" type="button" id="soundToggle" aria-pressed="false"
+      aria-label="Turn interface sounds on" hidden>
+      <svg class="sound-btn__icon" viewBox="16 16 12.0585 10" width="12.0585" height="10" fill="none"
+        stroke="currentColor" stroke-width="1.20585" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path
+          d="M20.6029 16.3971L18.6943 18.3057C18.59 18.41 18.5378 18.4622 18.477 18.4994C18.423 18.5325 18.3642 18.5569 18.3027 18.5716C18.2333 18.5883 18.1596 18.5883 18.0121 18.5883H16.9647C16.627 18.5883 16.4582 18.5883 16.3292 18.654C16.2158 18.7118 16.1235 18.8041 16.0657 18.9175C16 19.0465 16 19.2153 16 19.553V22.447C16 22.7847 16 22.9535 16.0657 23.0825C16.1235 23.1959 16.2158 23.2882 16.3292 23.346C16.4582 23.4117 16.627 23.4117 16.9647 23.4117H18.0121C18.1596 23.4117 18.2333 23.4117 18.3027 23.4284C18.3642 23.4431 18.423 23.4675 18.477 23.5005C18.5378 23.5378 18.59 23.59 18.6943 23.6943L20.6029 25.6029C20.8612 25.8612 20.9903 25.9903 21.1012 25.9991C21.1974 26.0066 21.2914 25.9677 21.3541 25.8943C21.4263 25.8098 21.4263 25.6271 21.4263 25.2619V16.7381C21.4263 16.3729 21.4263 16.1902 21.3541 16.1057C21.2914 16.0323 21.1974 15.9934 21.1012 16.0009C20.9903 16.0097 20.8612 16.1388 20.6029 16.3971Z" />
+        <path class="sound-btn__on"
+          d="M26.7007 16.7795C27.5552 17.9674 28.0585 19.4249 28.0585 21C28.0585 22.5751 27.5552 24.0326 26.7007 25.2205M24.2874 18.5883C24.7642 19.2719 25.0439 20.1033 25.0439 21C25.0439 21.8967 24.7642 22.7281 24.2874 23.4117" />
+        <path class="sound-btn__off" d="M28.0585 19.1912L24.441 22.8088M24.441 19.1912L28.0585 22.8088" />
+      </svg>
+    </button>
 
-  <!-- Centre column: expertise (Figma 116:42) -->
-  <section class="info" aria-labelledby="expertiseLabel">
-    <h2 class="info__label" id="expertiseLabel">AREAS OF EXPERTISE</h2>
-    <div class="info__cols">
-      <ul class="info__list">
-        <li>WEB DEVELOPMENT</li>
-        <li>E-COMMERCE</li>
-        <li>UX / UI</li>
-      </ul>
-      <ul class="info__list">
-        <li>BRAND IDENTITY</li>
-        <li>PACKAGING</li>
-        <li>GRAPHIC DESIGN</li>
-      </ul>
-    </div>
-  </section>
+    <!-- Centre column: expertise (Figma 116:42) -->
+    <section class="info" aria-labelledby="expertiseLabel">
+      <h2 class="info__label" id="expertiseLabel">AREAS OF EXPERTISE</h2>
+      <div class="info__cols">
+        <ul class="info__list">
+          <li>WEB DEVELOPMENT</li>
+          <li>E-COMMERCE</li>
+          <li>UX / UI</li>
+        </ul>
+        <ul class="info__list">
+          <li>BRAND IDENTITY</li>
+          <li>PACKAGING</li>
+          <li>GRAPHIC DESIGN</li>
+        </ul>
+      </div>
+    </section>
 
-  <!-- Bottom left: projects (Figma 116:11). Rows are built from PROJECTS
+    <!-- Bottom left: projects (Figma 116:11). Rows are built from PROJECTS
        (content/projects.js) by renderProjects in script.js. -->
-  <section class="projects glass" aria-label="Projects">
-    <ul class="projects__list" id="projectList"></ul>
-  </section>
+    <section class="projects glass" aria-label="Projects">
+      <ul class="projects__list" id="projectList"></ul>
+    </section>
 
-  <!-- Info page (Figma 130:294), at /info: the homepage with this panel in
+    <!-- Info page (Figma 130:294), at /info: the homepage with this panel in
        place of the projects. The mascot video plays only while the info
        page is showing (setupProjectView). -->
-  <section class="about glass" id="aboutPanel" aria-labelledby="aboutTitle">
-    <!-- Figma 140:10: a white title bar sitting on top of the video. -->
-    <h1 class="about__bar" id="aboutTitle">MEET TULLY — THE FACE OF TURTLELIME.</h1>
-    <figure class="about__portrait">
-      <video class="about__video" src="media/hero-turtle-desktop.mp4" muted loop playsinline preload="metadata"
-             aria-label="Turtlelime studio mascot"></video>
-      <!-- Each video frame is redrawn here at the screen's own pixel size,
+    <section class="about glass" id="aboutPanel" aria-labelledby="aboutTitle">
+      <!-- Figma 140:10: a white title bar sitting on top of the video. -->
+      <h1 class="about__bar" id="aboutTitle">MEET TULLY — THE FACE OF TURTLELIME.</h1>
+      <figure class="about__portrait">
+        <video class="about__video" src="media/hero-turtle-desktop.mp4" muted loop playsinline preload="metadata"
+          aria-label="Turtlelime studio mascot"></video>
+        <!-- Each video frame is redrawn here at the screen's own pixel size,
            without smoothing, so the dither stays crisp (setupDitherVideo). -->
-      <canvas class="about__canvas" aria-hidden="true"></canvas>
-      <!-- The whole video is the contact link; a "Contact" tag follows the
+        <canvas class="about__canvas" aria-hidden="true"></canvas>
+        <!-- The whole video is the contact link; a "Contact" tag follows the
            pointer over it (setupAboutPanel). -->
-      <a class="about__contact" href="mailto:hello@turtlelime.com" aria-label="Email Turtlelime"></a>
-    </figure>
-    <div class="about__text">
-      <p>Tully is more than just our mascot — he represents the spirit of Turtlelime.</p>
-      <p>Inspired by a turtle’s patience and a lime’s fresh energy, Tully stands for creativity, consistency, and thoughtful design.</p>
-      <p>Just like Tully, we believe in taking meaningful steps, paying attention to every detail, and building brands that grow with purpose.</p>
-      <p><strong>Slow in approach. Bold in ideas. Strong in identity.</strong></p>
-      <dl class="about__contacts">
-        <div>
-          <dt>Email</dt>
-          <dd><a href="mailto:hello@turtlelime.com">hello@turtlelime.com</a></dd>
-        </div>
-        <div>
-          <dt>Instagram</dt>
-          <dd><a href="https://www.instagram.com/tl_turtlelime/" target="_blank" rel="noopener">tl_turtlelime</a></dd>
-        </div>
-        <div>
-          <dt>Phone</dt>
-          <dd><a href="tel:+917878220033">7878-220-033</a></dd>
-        </div>
-        <div>
-          <dt>Location</dt>
-          <dd>INDIA</dd>
-        </div>
-      </dl>
-    </div>
-  </section>
+        <a class="about__contact" href="mailto:hello@turtlelime.com" aria-label="Email Turtlelime"></a>
+      </figure>
+      <div class="about__text">
+        <p>Tully is more than just our mascot — he represents the spirit of Turtlelime.</p>
+        <p>Inspired by a turtle’s patience and a lime’s fresh energy, Tully stands for creativity, consistency, and
+          thoughtful design.</p>
+        <p>Just like Tully, we believe in taking meaningful steps, paying attention to every detail, and building brands
+          that grow with purpose.</p>
+        <p><strong>Slow in approach. Bold in ideas. Strong in identity.</strong></p>
+        <dl class="about__contacts">
+          <div>
+            <dt>Email</dt>
+            <dd><a href="mailto:hello@turtlelime.com">hello@turtlelime.com</a></dd>
+          </div>
+          <div>
+            <dt>Instagram</dt>
+            <dd><a href="https://www.instagram.com/tl_turtlelime/" target="_blank" rel="noopener">tl_turtlelime</a></dd>
+          </div>
+          <div>
+            <dt>Phone</dt>
+            <dd><a href="tel:+917878220033">7878-220-033</a></dd>
+          </div>
+          <div>
+            <dt>Location</dt>
+            <dd>INDIA</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
 
-  <p class="footer">&copy; 2026 TURTLELIME &mdash; All Rights Reserved</p>
+    <p class="footer">&copy; 2026 TURTLELIME &mdash; All Rights Reserved</p>
 
-</main>
+  </main>
 
-<!-- Label that follows the pointer over an open project image (Figma 116:38). -->
-<div class="cursor-label" id="cursorLabel" aria-hidden="true"></div>
+  <!-- Label that follows the pointer over an open project image (Figma 116:38). -->
+  <div class="cursor-label" id="cursorLabel" aria-hidden="true"></div>
 
-<script src="vendor/gsap/gsap.min.js"></script>
-<script src="content/projects.js"></script>
-<script src="content/lab.js"></script>
-<script src="script.js" defer></script>
+  <script src="vendor/gsap/gsap.min.js"></script>
+  <script src="content/projects.js"></script>
+  <script src="content/lab.js"></script>
+  <script src="script.js" defer></script>
 </body>
+
 </html>

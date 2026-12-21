@@ -1179,25 +1179,6 @@ function niceTitle(t) {
   return s.toLowerCase().replace(/(^|[\s\-–—/(])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
 }
 
-/* ---- visitor counts ------------------------------------------------------------
-   Each page shown is noted to this site's own server (tools/analytics.mjs,
-   seen in the admin's Analytics): the page, the time zone (for the
-   country), phone or computer, and — once per visit — the site that linked
-   here. No cookies, nothing sent anywhere else. */
-let lastCounted = null;
-let referrerSent = false;
-function countView(page) {
-  if (page === lastCounted || location.protocol === 'file:' || !navigator.sendBeacon) return;
-  lastCounted = page;
-  const note = { page, phone: window.matchMedia('(max-width: 820px)').matches };
-  try { note.tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { /* unknown */ }
-  if (!referrerSent) {
-    referrerSent = true;
-    try { if (document.referrer && new URL(document.referrer).origin !== location.origin) note.ref = document.referrer; } catch { /* none */ }
-  }
-  try { navigator.sendBeacon('/api/hit', new Blob([JSON.stringify(note)], { type: 'text/plain' })); } catch { /* not counted */ }
-}
-
 /* ---- info page: about panel -------------------------------------------------
    The spin video is the contact link: a "Contact" tag follows the pointer
    over it and a click opens an email (the link's mailto). While the menu is
@@ -3506,7 +3487,6 @@ function setupProjectView(projects, list, projectsPanel, aboutPanel, works, lab)
     }
     setMenuCurrent(p || wantWorks ? 'works' : wantLab ? 'lab' : wantInfo ? 'info' : 'home');
     syncVideo();
-    countView(p ? `work/${p.id}` : wantWorks ? 'works' : wantLab ? 'journal' : wantInfo ? 'info' : 'home');
   }
 
   // The info page's spin video plays only while that page shows (and not

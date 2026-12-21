@@ -10,8 +10,6 @@ Run `npm ci` after a fresh checkout, then `npm run build` and `npm start`. Open 
 - Run `npm run build` to refresh the direct page URLs from the homepage template and verify media. The server serves only `site/`.
 - The original GSAP transitions, fonts and interface sounds live in `site/script.js`, `site/styles.css`, `site/assets/`, `site/vendor/` and `site/fonts/`. The silent background and poster are in `site/assets/turtle.mp4` and `site/assets/turtle.jpg`. Turtlelime artwork lives in `site/media/`.
 
-The preview discards analytics events.
-
 ## Folder structure
 
 - `site/` — Static web root served by `server.mjs` (`index.html`, `works.html`, `info.html`, `journal.html`, `work/*.html`, `styles.css`, `script.js`, `content/`, `assets/`, `fonts/`, `media/`, `vendor/gsap/`).
