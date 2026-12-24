@@ -82,8 +82,15 @@ button { font: inherit; letter-spacing: inherit; color: inherit; }
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  background: #f3eedb;
+  background: #e8f1eb;
   z-index: 0;
+}
+.backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(16, 68, 36, 0.1) 0%, rgba(12, 52, 28, 0.14) 100%);
+  pointer-events: none;
 }
 .bg-pending .backdrop { opacity: 0; }
 
@@ -92,16 +99,16 @@ button { font: inherit; letter-spacing: inherit; color: inherit; }
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 38% 50%;
+  object-position: 50% 50%;
 }
 
-/* Limit the crop on tall screens and blend the film into the warm backdrop. */
+/* Responsive framing on portrait phones & tablets: keep the swimming turtles and lime slice centered above the bottom panel. */
 @media (orientation: portrait) {
   #bgVideo {
     position: absolute;
-    height: min(100%, 116vw);
-    top: max(0px, (100% - 116vw - 150px) / 2);
-    object-position: 71% 50%;
+    height: min(100%, 128vw);
+    top: max(0px, (100% - 128vw - 100px) / 2);
+    object-position: 52% 48%;
     mask-image: linear-gradient(transparent, black 10%, black 89%, transparent);
   }
 }
@@ -155,12 +162,14 @@ button { font: inherit; letter-spacing: inherit; color: inherit; }
   z-index: 2; /* over the project page */
   top: calc(var(--edge) + 80px);
   left: var(--edge);
-  width: 119px;
+  width: max-content;
+  min-width: 156px;
   padding: 5px;
 }
 .menu-panel[hidden] { display: none; }
-/* On Works it opens over the cards: a more solid fill keeps it readable. */
-.is-works .menu-panel { background: rgba(255, 255, 255, 0.8); }
+/* On Works and Our Crew it opens over the cards: a more solid fill keeps it readable. */
+.is-works .menu-panel,
+.is-crew .menu-panel { background: rgba(255, 255, 255, 0.8); }
 
 .menu-panel__list {
   display: flex;
@@ -192,6 +201,33 @@ button { font: inherit; letter-spacing: inherit; color: inherit; }
 .menu-panel__item.is-current {
   background: #fff;
   color: var(--ink);
+}
+.menu-panel__item--social {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.menu-social {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 4px 0 2px 10px;
+  border-left: 1px solid rgba(15, 51, 32, 0.16);
+}
+.menu-social[hidden] { display: none; }
+.menu-social__link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+.menu-social__icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  display: block;
 }
 
 /* ---------- buttons ----------
@@ -509,38 +545,15 @@ html:not(.is-info) .about,
      white over the page). */
   background: color-mix(in srgb, #fff 50%, var(--bg));
 }
-.about__video,
-.about__canvas {
+.about__gif {
   position: absolute;
   inset: 0;
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 50%; /* a shorter video keeps the face in view */
-  border-radius: 0 0 5px 5px; /* square on top, under the title bar */
-  filter: grayscale(1);       /* saturation 0 */
-  mix-blend-mode: difference;
-}
-/* The video's dither is made of 2 × 2-pixel dots. Scaled down smoothly, the
-   browser averages them into grey mush, so the frames are redrawn on the
-   canvas at the screen's real pixel size taking whole dots, never blending
-   them (setupDitherVideo). The video plays underneath as the source; it
-   only shows if the canvas can't be used. */
-.about__canvas { visibility: hidden; }
-.dither-live .about__canvas { visibility: visible; }
-/* Only one of the two may blend, or the canvas would blend with the video
-   under it: once the canvas draws, the video stays as its unseen source. */
-.dither-live .about__video { opacity: 0; }
-
-/* A dark forest-green tint over the video, matching Works thumbnails. */
-.about__portrait::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 0 0 5px 5px; /* square on top, under the title bar */
-  background: linear-gradient(180deg, rgba(14, 54, 32, 0.2) 0%, rgba(8, 34, 19, 0.42) 100%);
-  pointer-events: none; /* clicks reach the contact link */
+  object-position: 50% 50%;
+  border-radius: 0 0 5px 5px;
 }
 
 /* The video is the contact link (mailto). */
@@ -583,8 +596,8 @@ html:not(.is-info) .about,
   margin: 16px 0 0;
   overflow-wrap: anywhere;
 }
-.about__contacts dt { text-transform: uppercase; }
-.about__contacts dd { margin: 0; }
+.about__contacts dt { text-transform: uppercase; color: var(--ink); }
+.about__contacts dd { margin: 0; color: var(--ink-faint); }
 .about__contacts a {
   color: var(--ink-faint);
   text-decoration: none;
@@ -900,8 +913,156 @@ a.project-view__credit-name:focus-visible { outline: 1px solid var(--ink); outli
   transition: opacity 300ms var(--ease-out);
   display: none;
 }
-.is-works .header-veil { display: block; }
+.is-works .header-veil,
+.is-crew .header-veil { display: block; }
 .header-veil.is-on { opacity: 1; }
+
+/* ---------- our crew page (/crew) ----------
+   Lead card centered on top (Mr. Tully) followed by a 2-column grid (2, 2, 2)
+   matching the studio's frosted panel and light-to-dark forest green hover aesthetic. */
+.crew-view {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: calc(var(--edge) + 80px) var(--edge) 0;
+  scrollbar-width: none;
+}
+.crew-view::-webkit-scrollbar { display: none; }
+.crew-view[hidden] { display: none; }
+
+.crew-view__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 5px;
+}
+
+.crew-view__bar {
+  padding: 10px 15px;
+  border-radius: 5px;
+  background: #fff;
+  color: var(--ink);
+  line-height: normal;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.crew-view__lead {
+  width: calc((100% - 5px) / 2);
+  margin: 0 auto;
+}
+
+.crew-view__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.crew-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #fff;
+  color: var(--ink);
+}
+
+.crew-card__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 15px;
+  background: #fff;
+  color: var(--ink-faint);
+  line-height: normal;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: color var(--dur-micro) var(--ease-out);
+}
+.crew-card__name {
+  font-weight: 500;
+  color: var(--ink);
+}
+.crew-card__role {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.crew-card__media {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: #000;
+  cursor: pointer;
+}
+.crew-card--lead .crew-card__media {
+  aspect-ratio: 4 / 3;
+}
+.crew-card__media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  opacity: 0;
+  filter: grayscale(1) brightness(0.95);
+  transition: opacity 400ms var(--ease-out), filter var(--dur-open) var(--ease-out);
+}
+.crew-card__media img.is-loaded { opacity: 1; }
+.crew-card.is-arriving .crew-card__media img {
+  filter: grayscale(1) brightness(0.95) blur(var(--intro-blur, 0px));
+  transition: opacity 400ms var(--ease-out);
+}
+.crew-card__media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(14, 54, 32, 0.22) 0%, rgba(11, 43, 25, 0.36) 55%, rgba(8, 34, 19, 0.54) 100%);
+  transition: opacity var(--dur-open) var(--ease-out);
+  pointer-events: none;
+}
+
+.crew-card__bio {
+  padding: 12px 15px 14px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ink-faint);
+  transition: color var(--dur-micro) var(--ease-out);
+}
+
+.crew-card:hover .crew-card__row,
+.crew-card:active .crew-card__row,
+.crew-card:focus-within .crew-card__row,
+.crew-card:hover .crew-card__bio,
+.crew-card:active .crew-card__bio,
+.crew-card:focus-within .crew-card__bio {
+  color: var(--ink);
+}
+.crew-card:hover .crew-card__media img,
+.crew-card:active .crew-card__media img,
+.crew-card:focus-within .crew-card__media img {
+  filter: grayscale(0) brightness(1);
+}
+.crew-card:hover .crew-card__media::after,
+.crew-card:active .crew-card__media::after,
+.crew-card:focus-within .crew-card__media::after {
+  opacity: 0;
+}
+
+.crew-view__footer {
+  margin: var(--footer-gap) 0 0;
+  padding-bottom: var(--footer-gap);
+  text-align: center;
+  line-height: 24px;
+  color: var(--ink-faint);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
 
 /* ---------- laboratory page (Figma 134:54) ----------
    At #lab: personal and experimental single shots. One frosted panel from
@@ -1259,6 +1420,12 @@ a.project-view__credit-name:focus-visible { outline: 1px solid var(--ink); outli
 .is-works .footer,
 .is-works .about { display: none; }
 
+.is-crew .backdrop,
+.is-crew .info,
+.is-crew .projects,
+.is-crew .footer,
+.is-crew .about { display: none; }
+
 /* ---------- pointer label over an open image (Figma 116:38) ---------- */
 
 .cursor-label {
@@ -1346,6 +1513,7 @@ a.project-view__credit-name:focus-visible { outline: 1px solid var(--ink); outli
   .top { gap: 20px; }
   .menu-panel { top: calc(16px + 80px); left: 16px; z-index: 2; }
   .works-view { padding-top: calc(16px + 80px); } /* level with the open menu */
+  .crew-view { padding-top: calc(16px + 80px); }
   .project-view { position: static; display: flex; flex-direction: column; gap: 28px; pointer-events: auto; }
   .project-view[hidden] { display: none; }
   .project-view__info { position: static; width: auto; transform: none; gap: 40px; margin-bottom: 12px; } /* 40px to the images (28 + 12) */
@@ -1432,12 +1600,18 @@ a.project-view__credit-name:focus-visible { outline: 1px solid var(--ink); outli
      picture: a see-through panel turns as grey as its grey text over a dark
      one, so there it's nearly solid, as light as on the homepage. */
   .is-works .menu-panel,
+  .is-crew .menu-panel,
   .is-lab .menu-panel,
   .is-project .menu-panel { background: rgba(255, 255, 255, 0.9); }
 
-  /* Works page: one column, the panel 10px from the sides like the
-     projects panel, under the header (20 + 54 + 26). */
+  /* Works & Crew pages: one column on phones, 10px side margins under header. */
   .works-view { padding: calc(var(--edge) + 80px) 10px 0; } /* level with the open menu */
+  .crew-view { padding: calc(var(--edge) + 80px) 10px 0; }
+  .crew-view__bar { text-align: left; }
+  .crew-view__lead { width: 100%; }
+  .crew-view__grid { grid-template-columns: 1fr; }
+  .crew-card__row { white-space: normal; flex-wrap: wrap; }
+  .crew-view__footer { padding: 0 20px var(--footer-gap); white-space: normal; }
   /* …and each card's line is just the title and the year (no categories). */
   .work-card__field { display: none; }
   .lab-view__panel { left: 10px; right: 10px; }
@@ -1515,7 +1689,7 @@ a.project-view__credit-name:focus-visible { outline: 1px solid var(--ink); outli
     width: max(var(--projects-min), 39vw);
   }
   .projects__row { padding-block: 6px; }
-  #bgVideo { object-position: 28% 50%; }
+  #bgVideo { object-position: 58% 50%; }
 }
 
 @media (max-width: 820px), (max-height: 600px) {

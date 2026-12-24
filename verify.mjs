@@ -11,6 +11,7 @@ function records(path) {
 
 const projects = records('content/projects.js');
 const shots = records('content/lab.js');
+const crew = records('content/crew.js');
 const template = read('index.html');
 
 function escapeHtml(value) {
@@ -32,18 +33,19 @@ function writePage(path, title, description, image) {
 }
 
 mkdirSync(join(root, 'work'), { recursive: true });
-writePage('works', 'Works');
+writePage('works', 'Our Project');
 writePage('info', 'Meet Tully', 'Meet Tully, the face of Turtlelime and a mascot inspired by a turtle’s patience and a lime’s fresh energy.');
-writePage('journal', 'Journal', 'Character studies, visual experiments and ideas from around the Turtlelime studio.');
+writePage('journal', 'Studio Stories', 'Character studies, visual experiments and ideas from around the Turtlelime studio.');
+writePage('crew', 'Our Crew', 'Meet the creative minds leading Turtlelime.');
 for (const project of projects) {
   if (!/^[a-z0-9-]+$/.test(project.id)) throw new Error('Invalid project slug');
   writePage('work/' + project.id, project.title, project.description.split('\n\n')[0], project.thumbnail);
 }
 
 const files = new Set([
-  'index.html', 'works.html', 'info.html', 'journal.html', 'robots.txt',
-  'styles.css', 'script.js', 'vendor/gsap/gsap.min.js', 'content/projects.js', 'content/lab.js',
-  'assets/turtle.mp4', 'assets/sounds/click.wav',
+  'index.html', 'works.html', 'info.html', 'journal.html', 'crew.html', 'robots.txt',
+  'styles.css', 'script.js', 'vendor/gsap/gsap.min.js', 'content/projects.js', 'content/lab.js', 'content/crew.js',
+  'assets/turtle.mp4', 'assets/sounds/click.wav', 'media/tully-bio.gif',
 ]);
 for (const match of read('index.html').matchAll(/(?:href|src)="\/?([^":]+\.[a-z0-9]+)"/gi)) {
   files.add(match[1]);
@@ -64,6 +66,7 @@ for (const project of projects) {
   }
 }
 for (const shot of shots) addMedia(shot.src, shot);
+for (const member of crew) addMedia(member.image);
 
 // Read only box headers, even for the large project films.
 function completeMovie(path, size) {

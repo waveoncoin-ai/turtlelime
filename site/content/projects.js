@@ -48,9 +48,9 @@ const PROJECTS = [
     "fields": ["Naming / Packaging / UI - UX"],
     "description": "Naming, packaging and website UI and UX for Gemeora, a gemstone brand.",
     "featured": true,
-    "thumbnail": "media/projects/gemeora/img_5535.png",
+    "thumbnail": "media/projects/gemeora/gemeora-brand-identity.jpg",
     "images": [
-      { "src": "media/projects/gemeora/img_5535.png", "alt": "Gemeora gold wordmark and crescent emblem above a green gemstone" },
+      { "src": "media/projects/gemeora/gemeora-brand-identity.jpg", "alt": "Gemeora gold wordmark and crescent emblem above a green gemstone" },
       { "src": "media/projects/gemeora/img_5546.webp", "alt": "Gemeora gemstone box and packaging display" },
       { "src": "media/projects/gemeora/img_5547.webp", "alt": "Gemeora green packaging on a stone plinth" },
       { "src": "media/projects/gemeora/img_5560.webp", "alt": "Gemeora website mockup with gemstone product photography" },

@@ -10,7 +10,7 @@ const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches
 // The home page's film and panels are hidden on a project page and on the
 // Works and Laboratory pages (html.is-project / is-works / is-lab, set by
 // setupProjectView).
-const homeHidden = () => /\bis-(project|works|lab)\b/.test(document.documentElement.className);
+const homeHidden = () => /\bis-(project|works|lab|crew)\b/.test(document.documentElement.className);
 
 /* ---- typewriter primitives -------------------------------------------
    The text is never inserted character by character: it is all in the DOM
@@ -776,7 +776,7 @@ function setupBackdropVideo() {
 
 const HOVER_SOUND = {
   src: 'assets/sounds/click.wav',
-  selector: '.menu-btn, .menu-panel__item, .projects__row, .about__contact, .work-card', // .menu-btn covers MENU and SOUND (the name in the header is silent)
+  selector: '.menu-btn, .menu-panel__item, .projects__row, .about__contact, .work-card, .crew-card', // .menu-btn covers MENU and SOUND (the name in the header is silent)
   storageKey: 'turtlelime:sound-muted', // the visitor's on / off choice
   volume: 0.18, // 0–1; the WAV itself is normalised to −1 dBFS
   pitch: 7,     // semitones above the original (0 = as recorded, 12 = an octave up)
@@ -959,11 +959,20 @@ function setupHoverSound() {
    menu closes on MENU, Escape, a click outside it, choosing WORKS (the page
    you're on), or opening a project. */
 
-function setupMenu(projectsPanel, { onHome, onWorks, onLab, onInfo, aboutPanel } = {}) {
+function setupMenu(projectsPanel, { onHome, onWorks, onLab, onCrew, onInfo, aboutPanel } = {}) {
   const toggle = document.getElementById('menuToggle');
   const panel = document.getElementById('menuPanel');
   if (!toggle || !panel) return;
-  const items = [...panel.querySelectorAll('.menu-panel__item')];
+  const socialToggle = document.getElementById('socialToggle');
+  const socialLinks = document.getElementById('socialLinks');
+  const setSocialOpen = (open) => {
+    if (!socialToggle || !socialLinks) return;
+    socialLinks.hidden = !open;
+    socialToggle.setAttribute('aria-expanded', String(open));
+    const chev = socialToggle.querySelector('.menu-social__chev');
+    if (chev) chev.textContent = open ? '−' : '+';
+  };
+  const items = [...panel.querySelectorAll(':scope > .menu-panel__list > li > .menu-panel__item')];
   const animate = !!window.gsap && !prefersReducedMotion;
   let isOpen = false;
 
@@ -972,6 +981,7 @@ function setupMenu(projectsPanel, { onHome, onWorks, onLab, onInfo, aboutPanel }
     isOpen = next;
     toggle.setAttribute('aria-expanded', String(next));
     if (next) {
+      setSocialOpen(false);
       // Fold away the open thumbnail (homepage) and the spin video (info).
       if (projectsPanel) projectsPanel.collapse();
       if (aboutPanel) aboutPanel.collapse();
@@ -1006,18 +1016,22 @@ function setupMenu(projectsPanel, { onHome, onWorks, onLab, onInfo, aboutPanel }
     // the projects; JOURNAL the experimental shots; BIO the info page;
     // CONTACT is a mailto link (the browser opens the email) and INSTAGRAM
     // a link to Instagram in a new tab; for both the menu just closes.
-    if (item.dataset.page === 'contact' || item.dataset.page === 'instagram') {
+    if (item.dataset.page === 'instagram') {
+      setSocialOpen(socialLinks ? socialLinks.hidden : false);
+    } else if (item.dataset.page === 'contact' || (item.dataset.page && item.dataset.page.startsWith('social-'))) {
+      setSocialOpen(false);
       setOpen(false);
     } else if (item.dataset.page === 'home') {
       // Leaving the bio page: its panel stays folded as it fades out, as
       // when leaving for WORKS (setInfo), rather than unfolding first.
       setOpen(false, { restoreProject: !document.documentElement.classList.contains('is-info') });
       if (onHome) onHome();
-    } else if (item.dataset.page === 'works' || item.dataset.page === 'lab') {
+    } else if (item.dataset.page === 'works' || item.dataset.page === 'lab' || item.dataset.page === 'crew') {
       // The home page is about to step aside: leave its panels folded.
       setOpen(false, { restoreProject: false });
       if (item.dataset.page === 'works' && onWorks) onWorks();
       if (item.dataset.page === 'lab' && onLab) onLab();
+      if (item.dataset.page === 'crew' && onCrew) onCrew();
     } else if (item.dataset.page === 'info') {
       // The projects panel is about to step aside: keep its thumbnail
       // folded away rather than unfolding it as the menu closes.
@@ -1747,6 +1761,162 @@ function setupWorksView(projects, { onOpen } = {}) {
     // The page has just shown: lay the cards out for this window.
     shown() { layout(); },
     // Leaving the page: the header slides back for the next one.
+    leave() { headerBar().leave(); },
+  };
+}
+
+function setupCrewView(crew) {
+  const view = document.getElementById('crewView');
+  if (!view || !crew || !crew.length) return null;
+  const panel = view.querySelector('.crew-view__panel');
+  const footer = view.querySelector('.crew-view__footer');
+  let loading = null;
+
+  const titleBar = document.createElement('p');
+  titleBar.className = 'crew-view__bar';
+  titleBar.textContent = 'OUR CREW';
+
+  const leadWrap = document.createElement('div');
+  leadWrap.className = 'crew-view__lead';
+  const grid = document.createElement('div');
+  grid.className = 'crew-view__grid';
+
+  const cards = crew.map((member, idx) => {
+    const isLead = !!member.lead || idx === 0;
+    const card = document.createElement('article');
+    card.className = isLead ? 'crew-card crew-card--lead' : 'crew-card';
+
+    const row = document.createElement('div');
+    row.className = 'crew-card__row';
+    const nameEl = document.createElement('span');
+    nameEl.className = 'crew-card__name';
+    nameEl.textContent = member.name;
+    const roleEl = document.createElement('span');
+    roleEl.className = 'crew-card__role';
+    roleEl.textContent = member.role;
+    row.append(nameEl, roleEl);
+
+    const media = document.createElement('div');
+    media.className = 'crew-card__media';
+    media.setAttribute('role', 'button');
+    media.setAttribute('tabindex', '0');
+    media.setAttribute('aria-label', `${member.name} — ${member.role}. Open portrait`);
+    const img = makeThumb(member.image);
+    media.appendChild(img);
+
+    const bio = document.createElement('p');
+    bio.className = 'crew-card__bio';
+    bio.textContent = member.bio;
+
+    card.append(row, media, bio);
+    (isLead ? leadWrap : grid).appendChild(card);
+    return { el: card, img, media, member };
+  });
+
+  panel.replaceChildren(titleBar, leadWrap, grid);
+
+  function ready() {
+    if (!loading) {
+      const loads = cards.map((c) => new Promise((resolve) =>
+        setThumb(c.img, c.member.image, `${c.member.name} — ${c.member.role}`, resolve)));
+      loading = Promise.race([Promise.all(loads), new Promise((r) => setTimeout(r, 1200))]);
+    }
+    return loading;
+  }
+
+  const warm = () => setTimeout(ready, 2500);
+  if (document.readyState === 'complete') warm(); else window.addEventListener('load', warm, { once: true });
+
+  let visit = 0;
+  function holdPicture(c) {
+    c.el.classList.add('is-arriving');
+    gsap.set(c.media, { autoAlpha: 0 });
+    gsap.set(c.img, { scale: WORKS_INTRO.zoom, '--intro-blur': `${WORKS_INTRO.blur}px` });
+  }
+  function settlePicture(t, c, at) {
+    const I = WORKS_INTRO;
+    t.to(c.media, { autoAlpha: 1, duration: I.fade, ease: 'power2.out' }, at);
+    t.to(c.img, { scale: 1, duration: I.settle, ease: 'expo.out' }, at);
+    t.to(c.img, { '--intro-blur': '0px', duration: I.focus, ease: 'power2.out' }, at);
+    t.call(() => {
+      gsap.set([c.media, c.img], { clearProps: 'opacity,visibility,transform' });
+      c.img.style.removeProperty('--intro-blur');
+      c.el.classList.remove('is-arriving');
+    }, null, at + I.settle);
+  }
+  const waiting = new Set();
+  const arrivals = window.gsap && 'IntersectionObserver' in window ? new IntersectionObserver((entries) => {
+    const due = cards.filter((c) => waiting.has(c) && entries.some((en) => en.target === c.el && en.isIntersecting));
+    if (!due.length) return;
+    const from = performance.now();
+    const v = visit;
+    due.forEach((c, i) => {
+      waiting.delete(c);
+      arrivals.unobserve(c.el);
+      settleWhenReady(c.img, from, i * WORKS_INTRO.picStagger, (t) => settlePicture(t, c, 0), () => v === visit);
+    });
+  }, { root: view, rootMargin: '0px 0px -40px 0px' }) : null;
+
+  const portraitView = (c) => (!c ? null : {
+    from: c.media,
+    src: c.member.image,
+    alt: `${c.member.name} — ${c.member.role}`,
+    size: c.img.naturalWidth && c.img.naturalHeight ? [c.img.naturalWidth, c.img.naturalHeight] : [16, 10],
+  });
+  const openPortrait = (c) => {
+    const first = portraitView(c);
+    if (!first) return;
+    mediaViewer.open({
+      ...first,
+      gallery: { index: cards.indexOf(c), count: () => cards.length, at: (k) => portraitView(cards[k]) },
+    });
+  };
+  cards.forEach((c) => {
+    c.media.addEventListener('click', () => openPortrait(c));
+    c.media.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPortrait(c); }
+    });
+    c.media.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'touch') cursorTag.update(e, 'Enlarge');
+    });
+    c.media.addEventListener('pointerleave', (e) => {
+      if (e.pointerType !== 'touch') cursorTag.hide();
+    });
+  });
+
+  view.addEventListener('scroll', () => headerBar().scrolled(view.scrollTop), { passive: true });
+  smoothScroll(view);
+
+  return {
+    view,
+    ready,
+    playIn(t, at = 0) {
+      const I = WORKS_INTRO;
+      const rows = cards.map((c) => c.el.querySelector('.crew-card__row'));
+      t.fromTo(panel, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.5, ease: 'power2.out' }, at);
+      t.fromTo(rows, { autoAlpha: 0, y: I.rowRise }, {
+        autoAlpha: 1, y: 0, duration: I.rows, ease: 'power3.out', stagger: I.rowStagger,
+      }, at + 0.05);
+      waiting.forEach((c) => { if (arrivals) arrivals.unobserve(c.el); });
+      waiting.clear();
+      const bottom = view.getBoundingClientRect().bottom;
+      const from = performance.now();
+      const v = ++visit;
+      let k = 0;
+      cards.forEach((c) => {
+        holdPicture(c);
+        if (c.media.getBoundingClientRect().top < bottom) {
+          settleWhenReady(c.img, from, at + I.picAt + I.picStagger * k++, (tl) => settlePicture(tl, c, 0), () => v === visit);
+        } else {
+          waiting.add(c);
+          if (arrivals) arrivals.observe(c.el);
+        }
+      });
+      t.fromTo(footer, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.6, ease: 'power2.out' }, at + 0.4);
+      return [panel, footer, ...rows];
+    },
+    reset() { view.scrollTop = 0; headerBar().reset(); },
+    shown() {},
     leave() { headerBar().leave(); },
   };
 }
@@ -3013,7 +3183,7 @@ const PROJECT_VIEW = {
   ease: 'expo.out',
 };
 
-function setupProjectView(projects, list, projectsPanel, aboutPanel, works, lab) {
+function setupProjectView(projects, list, projectsPanel, aboutPanel, works, lab, crew) {
   const view = document.getElementById('projectView');
   if (!view) return null;
   const root = document.documentElement;
@@ -3041,22 +3211,24 @@ function setupProjectView(projects, list, projectsPanel, aboutPanel, works, lab)
   const homeTitle = 'Turtlelime — Independent Creative Studio';
   const worksView = works ? works.view : null;
   const labView = lab ? lab.view : null;
+  const crewView = crew ? crew.view : null;
   const animate = !!window.gsap && !prefersReducedMotion;
   let current = null;   // the project showing, or null
-  let section = null;   // 'works' (/works) or 'lab' (/journal), else null
+  let section = null;   // 'works' (/works), 'lab' (/journal) or 'crew' (/crew), else null
   let infoOn = false;   // the info page (/info): the about panel instead of the projects
   let tl = null;
   const name = homeTitle.split(' — ')[0];
-  const pageTitle = () => (section === 'works' ? `Works — ${name}`
-    : section === 'lab' ? `Journal — ${name}`
+  const pageTitle = () => (section === 'works' ? `Our Project — ${name}`
+    : section === 'lab' ? `Studio Stories — ${name}`
+    : section === 'crew' ? `Our Crew — ${name}`
     : infoOn ? `Meet Tully — ${name}` : homeTitle);
-  // Four layers: the home page (home or info), the Works page, the
-  // Laboratory page, a project.
+  // Five layers: home (or info), Our Project, Studio Stories, Our Crew, a project.
   const layer = () => (current ? 'project' : section || 'home');
   const currentPage = () => (current ? 'project' : section || (infoOn ? 'info' : 'home'));
   const layerEls = (l) => (l === 'project' ? [info, gallery]
     : l === 'works' ? [worksView]
     : l === 'lab' ? [labView]
+    : l === 'crew' ? [crewView]
     : [...document.querySelectorAll('.backdrop, .info, .projects, .about, .footer')]);
   const soundBtn = () => document.querySelector('.sound-btn:not([hidden])'); // hidden on project pages only
 
@@ -3111,7 +3283,7 @@ function setupProjectView(projects, list, projectsPanel, aboutPanel, works, lab)
   // Addresses: /work/<id>, /works, /journal, /info (tools/pages.mjs serves
   // each). Links from before them (#work/<id>, #works, #journal, #lab,
   // #info) still open their page, and the address is brought up to date.
-  const LEGACY = { '#works': '/works', '#journal': '/journal', '#lab': '/journal', '#info': '/info' };
+  const LEGACY = { '#works': '/works', '#journal': '/journal', '#lab': '/journal', '#crew': '/crew', '#info': '/info' };
   function upgradeAddress() {
     const h = location.hash;
     const m = h.match(/^#work\/(.+)$/);
@@ -3404,20 +3576,26 @@ function setupProjectView(projects, list, projectsPanel, aboutPanel, works, lab)
       labView.hidden = l !== 'lab';
       lab.setActive(l === 'lab');
     }
+    if (crewView) {
+      root.classList.toggle('is-crew', l === 'crew');
+      crewView.hidden = l !== 'crew';
+      if (l === 'crew') crew.shown();
+      if (l !== 'crew') crew.leave();
+    }
   }
 
-  // Moves to a layer ('home', 'works', 'lab' or 'project' with its project p): the
+  // Moves to a layer ('home', 'works', 'lab', 'crew' or 'project' with its project p): the
   // page being left fades out, then the new one comes in — a project's
-  // details type in beside its sliding image panel, the Works cards rise
+  // details type in beside its sliding image panel, the Works/Crew cards rise
   // into their panel, the home page fades back.
   function show(next, p, withMotion) {
     mediaViewer.close(true); // a picture open over the page closes with it
     const prev = layer();
     current = next === 'project' ? p : null;
-    section = next === 'works' || next === 'lab' ? next : null;
+    section = next === 'works' || next === 'lab' || next === 'crew' ? next : null;
     cursorTag.hide();
     if (tl) tl.progress(1).kill();
-    const ready = next === 'works' && works ? works.ready() : null;
+    const ready = next === 'works' && works ? works.ready() : next === 'crew' && crew ? crew.ready() : null;
 
     const sound = soundBtn();
     const soundOut = sound && next === 'project' && prev !== 'project';
@@ -3428,6 +3606,7 @@ function setupProjectView(projects, list, projectsPanel, aboutPanel, works, lab)
       else document.title = pageTitle();
       if (next === 'works' && prev !== 'works') works.reset();
       if (next === 'lab' && prev !== 'lab') lab.reset();
+      if (next === 'crew' && prev !== 'crew') crew.reset();
       applyLayer(next);
       // Back on the home page, however the visitor got here: unfold what the
       // menu folded away.
@@ -3463,12 +3642,25 @@ function setupProjectView(projects, list, projectsPanel, aboutPanel, works, lab)
       tl.call(() => gsap.set(animated, { clearProps: 'opacity,visibility,transform' }));
     };
 
+    const crewIn = () => {
+      gsap.set(crewView, { autoAlpha: 0 });
+      ready.then(() => {
+        gsap.set(crewView, { clearProps: 'opacity,visibility' });
+        if (layer() !== 'crew') return;
+        tl = gsap.timeline();
+        const animated = crew.playIn(tl, 0);
+        if (soundIn) tl.fromTo(sound, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.45, ease: 'power2.out' }, 0);
+        tl.call(() => gsap.set(animated, { clearProps: 'opacity,visibility,transform' }));
+      });
+    };
+
     if (!withMotion || !animate) {
       swap();
       if (animate) gsap.set([...leaving, ...layerEls(next), info, gallery, descEl], { clearProps: 'opacity,visibility,transform' });
       if (next === 'project' && animate) { tl = gsap.timeline(); arriveShots(tl, 0); } // a direct link: the images still settle in
       if (next === 'works' && animate) worksIn(); // a direct link: the cards still rise in
       if (next === 'lab' && animate) labIn();
+      if (next === 'crew' && animate) crewIn();
       return;
     }
     tl = gsap.timeline();
@@ -3488,6 +3680,8 @@ function setupProjectView(projects, list, projectsPanel, aboutPanel, works, lab)
         worksIn();
       } else if (next === 'lab') {
         labIn();
+      } else if (next === 'crew') {
+        crewIn();
       } else {
         const back = [...layerEls('home'), ...(soundIn ? [sound] : [])];
         tl = gsap.timeline();
@@ -3505,21 +3699,22 @@ function setupProjectView(projects, list, projectsPanel, aboutPanel, works, lab)
     const p = id ? projects.find((x) => x.id === id) : null;
     const wantWorks = !p && !!worksView && pathIs('works');
     const wantLab = !p && !!labView && pathIs('journal');
-    const wantInfo = !p && !wantWorks && !wantLab && pathIs('info');
+    const wantCrew = !p && !!crewView && pathIs('crew');
+    const wantInfo = !p && !wantWorks && !wantLab && !wantCrew && pathIs('info');
     if (p) {
       if (p !== current) show('project', p, withMotion);
-    } else if (wantWorks || wantLab) {
-      const next = wantWorks ? 'works' : 'lab';
+    } else if (wantWorks || wantLab || wantCrew) {
+      const next = wantWorks ? 'works' : wantLab ? 'lab' : 'crew';
       if (layer() !== next) show(next, null, withMotion);
     } else if (layer() !== 'home') {
-      // Leaving a project, Works or the Laboratory: put the right panel in
+      // Leaving a project, Works, Studio Stories or Our Crew: put the right panel in
       // place first, unseen, then the home page fades back in with it.
       setInfo(wantInfo, false);
       show('home', null, withMotion);
     } else {
       setInfo(wantInfo, withMotion);
     }
-    setMenuCurrent(p || wantWorks ? 'works' : wantLab ? 'lab' : wantInfo ? 'info' : 'home');
+    setMenuCurrent(p || wantWorks ? 'works' : wantLab ? 'lab' : wantCrew ? 'crew' : wantInfo ? 'info' : 'home');
     syncVideo();
   }
 
@@ -3573,6 +3768,11 @@ function setupProjectView(projects, list, projectsPanel, aboutPanel, works, lab)
   function goLab() {
     if (currentPage() === 'lab') return;
     navigate('/journal', { page: 'lab' });
+  }
+
+  function goCrew() {
+    if (currentPage() === 'crew') return;
+    navigate('/crew', { page: 'crew' });
   }
 
   function goHome() {
@@ -3702,7 +3902,7 @@ function setupProjectView(projects, list, projectsPanel, aboutPanel, works, lab)
       { autoAlpha: 1, duration: 0.3, delay: 0.15, ease: 'power2.out', clearProps: 'opacity,visibility',
         onStart: () => { if (aboutPanel) aboutPanel.arrive(); } });
   }
-  return { open, goHome, goInfo, goWorks, goLab };
+  return { open, goHome, goInfo, goWorks, goLab, goCrew };
 }
 
 /* ---- boot ---------------------------------------------------------------- */
@@ -3733,13 +3933,15 @@ const aboutPanel = setupAboutPanel();
 let projectView = null;
 const worksView = setupWorksView(allProjects, { onOpen: (id) => projectView && projectView.open(id) });
 const labView = setupLabView(typeof LAB_SHOTS !== 'undefined' ? LAB_SHOTS : []);
-projectView = setupProjectView(allProjects, projectList, projectsPanel, aboutPanel, worksView, labView);
+const crewView = setupCrewView(typeof CREW !== 'undefined' ? CREW : []);
+projectView = setupProjectView(allProjects, projectList, projectsPanel, aboutPanel, worksView, labView, crewView);
 setupDitherVideo(document.querySelector('.about__video'), document.querySelector('.about__canvas'));
 setupMenu(projectsPanel, {
   aboutPanel,
   onHome: () => projectView && projectView.goHome(),
   onWorks: () => projectView && projectView.goWorks(),
   onLab: () => projectView && projectView.goLab(),
+  onCrew: () => projectView && projectView.goCrew(),
   onInfo: () => projectView && projectView.goInfo(),
 });
 
