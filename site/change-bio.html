@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Change Bio Media — Turtlelime</title>
+  <link rel="icon" href="/media/turtlelime-mark.png">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/change-bio.css">
+  <script type="module" src="/bio-media.js"></script>
+</head>
+<body class="bio-editor">
+  <main class="bio-editor__panel">
+    <h1>Change Meet Tully media</h1>
+    <div class="bio-editor__preview" data-bio-preview>
+      <img src="/media/tully-bio.gif" alt="Turtlelime studio mascot">
+    </div>
+    <label class="bio-editor__drop">
+      <span>Drop a GIF or MP4 here, or tap to choose a file.</span>
+      <input id="bioMediaFile" type="file" accept=".gif,.mp4,image/gif,video/mp4">
+    </label>
+    <p id="bioMediaStatus" class="bio-editor__status" role="status">Your selection is saved in this browser and shown on Meet Tully.</p>
+  </main>
+</body>
+</html>

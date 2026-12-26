@@ -50,6 +50,7 @@ for (const project of projects) {
 
 const files = new Set([
   'index.html', 'works.html', 'info.html', 'journal.html', 'crew.html', 'robots.txt',
+  'change-bio.html', 'change-bio.css', 'bio-media.js',
   'styles.css', 'script.js', 'vendor/gsap/gsap.min.js', 'content/projects.js', 'content/lab.js', 'content/crew.js',
   'assets/turtle.mp4', 'assets/turtle.jpg', 'assets/sounds/click.wav', 'media/tully-bio.gif',
   'pond/spring.png', 'pond/green-turtle.png', 'pond/tall.webp', 'pond/three-LICENSE.txt',
