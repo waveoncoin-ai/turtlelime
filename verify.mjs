@@ -1,3 +1,4 @@
+import { build } from 'esbuild';
 import { closeSync, mkdirSync, openSync, readFileSync, readSync, statSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
@@ -8,6 +9,11 @@ function records(path) {
   const source = read(path);
   return JSON.parse(source.slice(source.indexOf('[', source.indexOf('const ')), source.lastIndexOf(']') + 1));
 }
+
+await build({
+  entryPoints: [fileURLToPath(new URL('./pond/main.js', import.meta.url))],
+  bundle: true, format: 'esm', minify: true, outfile: join(root, 'pond/main.js'),
+});
 
 const projects = records('content/projects.js');
 const shots = records('content/lab.js');
@@ -45,7 +51,9 @@ for (const project of projects) {
 const files = new Set([
   'index.html', 'works.html', 'info.html', 'journal.html', 'crew.html', 'robots.txt',
   'styles.css', 'script.js', 'vendor/gsap/gsap.min.js', 'content/projects.js', 'content/lab.js', 'content/crew.js',
-  'assets/turtle.mp4', 'assets/sounds/click.wav', 'media/tully-bio.gif',
+  'assets/turtle.mp4', 'assets/turtle.jpg', 'assets/sounds/click.wav', 'media/tully-bio.gif',
+  'pond/spring.png', 'pond/green-turtle.png', 'pond/tall.webp', 'pond/three-LICENSE.txt',
+  'assets/sounds/water-swish.wav', 'assets/sounds/water-drop.wav', 'assets/sounds/water-plop.wav',
 ]);
 for (const match of read('index.html').matchAll(/(?:href|src)="\/?([^":]+\.[a-z0-9]+)"/gi)) {
   files.add(match[1]);

@@ -32,19 +32,15 @@
      so the face is fetched in parallel with the stylesheet. crossorigin is
      required for font preloads, even same-origin. -->
   <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/ProtoMono-Medium.woff2">
-  <link rel="preload" as="image" href="assets/turtle.jpg">
   <link rel="stylesheet" href="styles.css" />
   <script>
     // Synchronous on purpose: hides the typed text before the first paint so
     // it can't flash in fully formed. setupTypewriter removes the class; with
     // no JS the text simply stays visible.
     document.documentElement.classList.add('type-armed');
-    // The background film eases in on load (setupBackdropVideo): keep it
-    // hidden until then so it can't flash up first. Not for reduced motion,
-    // nor for direct links to a project page, Works or the Journal (no film there).
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
-      !/^\/(works|journal|crew)$|^\/work\//.test(location.pathname) &&
-      !/^#(works$|work\/|journal$|lab$|crew$)/.test(location.hash)) {
+    // Direct links to Meet Tully retain the background film entrance.
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches &&
+        (/^\/info(?:\.html)?\/?$/.test(location.pathname) || location.hash === '#info')) {
       document.documentElement.classList.add('bg-pending');
     }
   </script>
@@ -53,7 +49,8 @@
 <body>
 
   <div class="backdrop" aria-hidden="true">
-    <video id="bgVideo" muted loop playsinline preload="none" poster="assets/turtle.jpg"
+    <div class="pond-backdrop"><canvas id="pond"></canvas></div>
+    <video id="bgVideo" muted loop playsinline preload="none" data-poster="assets/turtle.jpg"
       data-src="assets/turtle.mp4"></video>
   </div>
 
@@ -207,13 +204,9 @@
       </ul>
     </nav>
 
-    <!-- Interface sounds on / off (Figma 126:242 on, 126:245 off): a speaker
-       with sound waves, or with a cross. Browsers keep page audio silent
-       until the visitor clicks or presses a key, so this gives a first-time
-       visitor something to click. Shown by setupHoverSound on hover-capable
-       devices; the choice is remembered. -->
+    <!-- Shared sound switch for the pond, interface and videos. -->
     <button class="menu-btn sound-btn glass" type="button" id="soundToggle" aria-pressed="false"
-      aria-label="Turn interface sounds on" hidden>
+      aria-label="Turn sound on" hidden>
       <svg class="sound-btn__icon" viewBox="16 16 12.0585 10" width="12.0585" height="10" fill="none"
         stroke="currentColor" stroke-width="1.20585" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path
@@ -299,6 +292,7 @@
   <script src="content/lab.js"></script>
   <script src="content/crew.js"></script>
   <script src="script.js" defer></script>
+  <script type="module" src="pond/main.js"></script>
 </body>
 
 </html>

@@ -113,6 +113,20 @@ button { font: inherit; letter-spacing: inherit; color: inherit; }
   }
 }
 
+html:not(.is-info) #bgVideo, .is-info .pond-backdrop { display: none; }
+.pond-backdrop {
+  position: absolute;
+  inset: 0;
+  background: #033c37 url("pond/wide.webp") center / cover;
+}
+@media (orientation: portrait) {
+  .pond-backdrop { background-image: url("pond/tall.webp"); }
+}
+#pond { display: block; width: 100%; height: 100%; }
+html:not(.is-info) .backdrop::after {
+  background: linear-gradient(180deg, #001e21b3, transparent 25%, transparent 78%, #001e2159);
+}
+
 /* ---------- layout (desktop: everything pinned to the viewport) ---------- */
 
 .page {
@@ -365,6 +379,26 @@ button { font: inherit; letter-spacing: inherit; color: inherit; }
   color: #164030;
   filter: invert(1);
   mix-blend-mode: difference;
+}
+/* The pond is dark. Keep the other pages' original ink on pale backgrounds. */
+html:not(:is(.is-works,.is-project,.is-lab,.is-crew,.is-info)) {
+  --grain-opacity: 0.105;
+  --glass-bg: rgba(244,255,249,.76);
+  --ink-faint: #496b58;
+}
+html:not(:is(.is-works,.is-project,.is-lab,.is-crew,.is-info)) :is(.ident,.info,.footer) {
+  color: #f6fff9;
+  filter: none;
+  mix-blend-mode: normal;
+  text-shadow: 0 1px 4px #00221ecc;
+}
+html:not(:is(.is-works,.is-project,.is-lab,.is-crew,.is-info)) .menu-panel {
+  background: rgba(244,255,249,.93);
+}
+@media (max-width: 820px), (min-height: 601px) {
+  html:not(:is(.is-works,.is-project,.is-lab,.is-crew,.is-info)) .page {
+    touch-action: pinch-zoom;
+  }
 }
 .info__label,
 .info__value { color: inherit; }
@@ -1671,6 +1705,13 @@ a.project-view__credit-name:focus-visible { outline: 1px solid var(--ink); outli
   .project-view__title { grid-column: 1; grid-row: 1; max-width: 100%; } /* a long title wraps before the year */
   .project-view__year { grid-column: 2; grid-row: 1; justify-self: end; }
   .project-view__fields { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* Leave room for the speaker next to the studio name on narrow phones. */
+@media (max-width: 354px) {
+  html:not(:is(.is-works,.is-project,.is-lab,.is-crew,.is-info)) { --edge: 16px; }
+  html:not(:is(.is-works,.is-project,.is-lab,.is-crew,.is-info)) .top { gap: 10px; }
+  html:not(:is(.is-works,.is-project,.is-lab,.is-crew,.is-info)) .ident { font-size: 11px; }
 }
 
 /* Keep the turtle visible beside the project list on landscape phones. */

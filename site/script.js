@@ -10,6 +10,7 @@ const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches
 // The home page's film and panels are hidden on a project page and on the
 // Works and Laboratory pages (html.is-project / is-works / is-lab, set by
 // setupProjectView).
+const isPondPage = () => !homeHidden() && !document.documentElement.classList.contains('is-info');
 const homeHidden = () => /\bis-(project|works|lab|crew)\b/.test(document.documentElement.className);
 
 /* ---- typewriter primitives -------------------------------------------
@@ -735,6 +736,7 @@ function setupBackdropVideo() {
   const video = document.getElementById('bgVideo');
   const reveal = () => root.classList.remove('bg-pending');
   if (!video || !video.dataset.src) { reveal(); return null; }
+  video.poster = video.dataset.poster;
   if (prefersReducedMotion) { reveal(); return video; } // poster only: nothing downloads
   video.muted = true;
   video.preload = 'auto';
@@ -788,7 +790,7 @@ const HOVER_SOUND = {
    mediaViewer) plays with its sound, faded in, and fades out as it closes.
    (A video without a soundtrack just stays quiet.) The click that opens it
    is what lets the browser play sound. The sound button's "off"
-   (setupHoverSound) silences it too, and nothing plays while the tab is in
+   (setupInterfaceSound) silences it too, and nothing plays while the tab is in
    the background. */
 
 const VIDEO_SOUND = {
@@ -798,8 +800,8 @@ const VIDEO_SOUND = {
 function createVideoSound() {
   const claims = new Map(); // who wants which video heard: 'viewer'
   let heard = null;         // the video playing with its sound
-  let muted = false;        // the sound button's "off" (shown only where there's hover)
-  if (canHover) try { muted = localStorage.getItem(HOVER_SOUND.storageKey) === 'true'; } catch {}
+  let muted = false;
+  try { muted = localStorage.getItem(HOVER_SOUND.storageKey) === 'true'; } catch {}
   let allowed = !!(navigator.userActivation && navigator.userActivation.hasBeenActive);
   const fades = !!window.gsap && !prefersReducedMotion;
 
@@ -861,9 +863,139 @@ function createVideoSound() {
   };
 }
 
-function setupHoverSound() {
+/* ---- pond sound ---------------------------------------------------------
+   Both renderers send one event per ripple gesture over open water. Share
+   the interface AudioContext so one gesture unlocks all the site's sounds. */
+function setupPondSound(ctx, isMuted) {
+  const pond = document.getElementById('pond');
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const active = new Set();
+  const clips = {};
+  let loading = false, wake = null, previous = null, lastTap = -Infinity, variation = 0;
+
+  async function load(name) {
+    try {
+      const response = await fetch('assets/sounds/water-' + name + '.wav');
+      if (!response.ok) throw new Error(response.statusText);
+      const data = await response.arrayBuffer();
+      clips[name] = await new Promise((resolve, reject) => ctx.decodeAudioData(data, resolve, reject));
+    } catch (err) {
+      console.warn('[sound] could not load water ' + name, err);
+    }
+  }
+
+  function voice(buffer, pan, volume, loop) {
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = loop;
+    const level = ctx.createGain();
+    level.gain.value = volume;
+    const stereo = ctx.createStereoPanner?.();
+    if (stereo) {
+      stereo.pan.value = pan;
+      level.connect(stereo);
+    }
+    (stereo || level).connect(ctx.destination);
+    const filter = loop ? ctx.createBiquadFilter() : null;
+    if (filter) {
+      filter.type = 'lowpass';
+      filter.Q.value = -3;
+      source.connect(filter);
+    }
+    (filter || source).connect(level);
+    const sound = { source, level, stereo, filter };
+    active.add(sound);
+    source.onended = () => {
+      if (wake === sound) wake = null;
+      active.delete(sound);
+      for (const node of [source, filter, level, stereo]) node?.disconnect();
+    };
+    return sound;
+  }
+
+  function stop() {
+    previous = wake = null;
+    lastTap = -Infinity;
+    const now = ctx.currentTime;
+    for (const { source, level } of active) {
+      level.gain.cancelScheduledValues(now);
+      level.gain.setTargetAtTime(0, now, .004);
+      source.stop(now + .02);
+    }
+    active.clear();
+  }
+
+  function sync() {
+    if (isMuted() || document.hidden || !isPondPage() || motion.matches) {
+      stop();
+    } else if (!loading) {
+      loading = true;
+      ['swish', 'drop', 'plop'].forEach(load);
+    }
+  }
+
+  function splash(pan, t) {
+    if (t - lastTap < 85) return;
+    const buffer = (variation % 2 ? clips.plop : clips.drop) || clips.drop || clips.plop;
+    if (!buffer) return;
+    variation++;
+    lastTap = t;
+    const { source } = voice(buffer, pan, buffer === clips.plop ? .32 : .42, false);
+    source.playbackRate.value = .94 + Math.random() * .12;
+    source.start();
+  }
+
+  // Keep a single continuous swish during a stroke. Rescheduling its fade
+  // and end on the audio clock also works when the render thread is busy.
+  function swish(pan, speed) {
+    if (!clips.swish) return;
+    const now = ctx.currentTime;
+    if (!wake || now >= wake.end) {
+      wake = voice(clips.swish, pan, 0, true);
+      wake.source.start(now, Math.random() * clips.swish.duration);
+    }
+    const { source, level, stereo, filter } = wake;
+    stereo?.pan.setTargetAtTime(pan, now, .025);
+    filter.frequency.setTargetAtTime(2700 + speed * 7800, now, .035);
+    source.playbackRate.setTargetAtTime(.84 + speed * .32, now, .05);
+    level.gain.cancelScheduledValues(now);
+    level.gain.setTargetAtTime(.125 + speed * .39, now, .018);
+    level.gain.setTargetAtTime(0, now + .105, .06);
+    wake.end = now + .55;
+    source.stop(wake.end);
+  }
+
+  pond.addEventListener('pond-ripple', ({ detail: e }) => {
+    if (isMuted() || !isPondPage()) return;
+    const x = e.clientX, y = e.clientY, t = e.timeStamp;
+    const pan = .68 * (2 * x / innerWidth - 1);
+    const dt = previous ? t - previous.t : 0;
+    const speed = dt > 0 && dt < 210
+      ? Math.min(1, Math.sqrt(Math.hypot(x - previous.x, y - previous.y) * 500 / (dt * Math.min(innerWidth, innerHeight))))
+      : .2;
+    previous = { x, y, t };
+    if (e.type === 'pointerdown') {
+      if (ctx.state === 'running') splash(pan, t);
+      else ctx.resume().then(() => {
+        // A touch browser may only unlock on finger-up. Never replay old taps.
+        if (!isMuted() && !document.hidden && isPondPage() && !motion.matches && performance.now() - t < 300) splash(pan, t);
+      }).catch(() => {});
+    } else if (ctx.state === 'running') {
+      swish(pan, speed);
+    }
+  });
+  new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  document.addEventListener('visibilitychange', sync);
+  motion.addEventListener('change', sync);
+  window.addEventListener('blur', stop);
+  window.addEventListener('pagehide', stop);
+  sync();
+  return sync;
+}
+
+function setupInterfaceSound() {
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
-  if (!AudioCtx || !canHover) return; // touch: no hover, so no sounds and no toggle
+  if (!AudioCtx) return;
 
   let buffer = null;
   let lastPlay = 0;
@@ -875,6 +1007,7 @@ function setupHoverSound() {
   // starts "running" and the very first hover clicks. Otherwise it starts
   // suspended (Chrome logs a warning about that) until the first gesture.
   const ctx = new AudioCtx({ latencyHint: 'interactive' });
+  const syncPond = setupPondSound(ctx, () => muted);
   const gain = ctx.createGain();
   gain.gain.value = HOVER_SOUND.volume;
   gain.connect(ctx.destination);
@@ -893,20 +1026,21 @@ function setupHoverSound() {
 
   function render() {
     if (!toggle) return;
+    toggle.hidden = !canHover && !isPondPage();
     const on = !muted && ctx.state === 'running';
     toggle.setAttribute('aria-pressed', String(on));
-    toggle.setAttribute('aria-label', on ? 'Mute interface sounds' : 'Turn interface sounds on');
+    toggle.setAttribute('aria-label', on ? 'Mute sound' : 'Turn sound on');
   }
 
   function setMuted(next) {
     muted = next;
     try { localStorage.setItem(HOVER_SOUND.storageKey, String(next)); } catch {}
+    syncPond();
     videoSound.setMuted(next); // the gallery videos follow it
     render();
   }
 
   if (toggle) {
-    toggle.hidden = false;
     toggle.addEventListener('click', () => {
       if (!muted && ctx.state === 'running') {
         setMuted(true);
@@ -917,6 +1051,7 @@ function setupHoverSound() {
       ctx.resume().then(() => { render(); play(true); });
     });
   }
+  new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   ctx.addEventListener?.('statechange', render);
   render();
 
@@ -924,7 +1059,7 @@ function setupHoverSound() {
   // than Chrome about which events qualify). Hovering and scrolling never do.
   const unlock = (e) => {
     if (toggle && e.target instanceof Node && toggle.contains(e.target)) return; // the toggle handles itself
-    if (!muted && ctx.state !== 'running') ctx.resume();
+    if (!muted && (canHover || isPondPage()) && ctx.state !== 'running') ctx.resume().catch(() => {});
   };
   ['pointerdown', 'pointerup', 'mousedown', 'click', 'keydown', 'keyup', 'touchend'].forEach((type) =>
     window.addEventListener(type, unlock, { passive: true, capture: true }));
@@ -3727,12 +3862,13 @@ function setupProjectView(projects, list, projectsPanel, aboutPanel, works, lab,
       if (infoOn && layer() === 'home' && !prefersReducedMotion) video.play().catch(() => {});
       else video.pause();
     }
-    // The background film is hidden on project pages and the Works page:
-    // pause it there.
     const bg = document.getElementById('bgVideo');
-    if (bg && bg.src) {
-      if (layer() === 'home' && !prefersReducedMotion) bg.play().catch(() => {});
-      else bg.pause();
+    if (currentPage() === 'info') {
+      if (!bg.poster) setupBackdropVideo();
+      else if (!prefersReducedMotion) bg.play().catch(() => {});
+    } else {
+      bg.pause();
+      root.classList.remove('bg-pending');
     }
   }
 
@@ -3917,7 +4053,6 @@ const projectList = document.getElementById('projectList');
 const cursorTag = createCursorTag();
 const videoSound = createVideoSound();
 const mediaViewer = createMediaViewer();
-setupBackdropVideo();
 
 // Every project has a page; only the featured ones are in the homepage list.
 const allProjects = normalizeProjects(typeof PROJECTS !== 'undefined' ? PROJECTS : []);
@@ -3946,7 +4081,7 @@ setupMenu(projectsPanel, {
 });
 
 setupHomeLink();
-setupHoverSound();
+setupInterfaceSound();
 
 // After the rows exist and the clock has its real time, so both type in.
 setupTypewriter();
