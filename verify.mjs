@@ -41,6 +41,7 @@ function writePage(path, title, description, image) {
 mkdirSync(join(root, 'work'), { recursive: true });
 writePage('works', 'Our Project');
 writePage('info', 'Meet Tully', 'Meet Tully, the face of Turtlelime and a mascot inspired by a turtle’s patience and a lime’s fresh energy.');
+writePage('contact', 'Say Hello', 'Get in touch with the Turtlelime studio.');
 writePage('journal', 'Studio Stories', 'Character studies, visual experiments and ideas from around the Turtlelime studio.');
 writePage('crew', 'Our Crew', 'Meet the creative minds leading Turtlelime.');
 for (const project of projects) {
@@ -49,9 +50,9 @@ for (const project of projects) {
 }
 
 const files = new Set([
-  'index.html', 'works.html', 'info.html', 'journal.html', 'crew.html', 'robots.txt',
+  'index.html', 'works.html', 'info.html', 'contact.html', 'journal.html', 'crew.html', 'robots.txt',
   'styles.css', 'script.js', 'vendor/gsap/gsap.min.js', 'content/projects.js', 'content/lab.js', 'content/crew.js',
-  'assets/turtle.mp4', 'assets/turtle.jpg', 'assets/sounds/click.wav', 'media/tully-bio.gif',
+  'assets/sounds/click.wav', 'media/tully-bio.gif',
   'pond/spring.png', 'pond/green-turtle.png', 'pond/tall.webp', 'pond/three-LICENSE.txt',
   'assets/sounds/water-swish.wav', 'assets/sounds/water-drop.wav', 'assets/sounds/water-plop.wav',
 ]);

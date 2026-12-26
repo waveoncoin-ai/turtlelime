@@ -38,11 +38,6 @@
     // it can't flash in fully formed. setupTypewriter removes the class; with
     // no JS the text simply stays visible.
     document.documentElement.classList.add('type-armed');
-    // Direct links to Meet Tully retain the background film entrance.
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches &&
-        (/^\/info(?:\.html)?\/?$/.test(location.pathname) || location.hash === '#info')) {
-      document.documentElement.classList.add('bg-pending');
-    }
   </script>
 </head>
 
@@ -50,8 +45,6 @@
 
   <div class="backdrop" aria-hidden="true">
     <div class="pond-backdrop"><canvas id="pond"></canvas></div>
-    <video id="bgVideo" muted loop playsinline preload="none" data-poster="assets/turtle.jpg"
-      data-src="assets/turtle.mp4"></video>
   </div>
 
   <main class="page">
@@ -159,7 +152,7 @@
         <li><button class="menu-panel__item" type="button" data-page="lab">STUDIO STORIES</button></li>
         <li><button class="menu-panel__item" type="button" data-page="crew">OUR CREW</button></li>
         <li><button class="menu-panel__item" type="button" data-page="info">MEET TULLY</button></li>
-        <li><a class="menu-panel__item" href="mailto:hello@turtlelime.com" data-page="contact">SAY HELLO</a></li>
+        <li><a class="menu-panel__item" href="/contact" data-page="contact">SAY HELLO</a></li>
         <li>
           <button class="menu-panel__item menu-panel__item--social" type="button" id="socialToggle" aria-expanded="false"
             aria-controls="socialLinks" data-page="instagram">
@@ -259,6 +252,30 @@
         <p>Just like Tully, we believe in taking meaningful steps, paying attention to every detail, and building brands
           that grow with purpose.</p>
         <p><strong>Slow in approach. Bold in ideas. Strong in identity.</strong></p>
+        <dl class="about__contacts">
+          <div>
+            <dt>Email</dt>
+            <dd><a href="mailto:hello@turtlelime.com">hello@turtlelime.com</a></dd>
+          </div>
+          <div>
+            <dt>Instagram</dt>
+            <dd><a href="https://www.instagram.com/hellotullly?lqvp=MTNmcHU4eWllOWJ3ag%3D%3D&utm_source=qr" target="_blank" rel="noopener">hellotullly</a></dd>
+          </div>
+          <div>
+            <dt>Phone</dt>
+            <dd><a href="tel:+917878220033">+91 7878-220-033</a></dd>
+          </div>
+          <div>
+            <dt>Location</dt>
+            <dd>INDIA</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="contact-panel glass" aria-labelledby="contactTitle">
+      <h1 class="about__bar" id="contactTitle">Say Hello</h1>
+      <div class="about__text">
         <dl class="about__contacts">
           <div>
             <dt>Email</dt>

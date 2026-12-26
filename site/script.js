@@ -7,11 +7,9 @@
 
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-// The home page's film and panels are hidden on a project page and on the
-// Works and Laboratory pages (html.is-project / is-works / is-lab, set by
-// setupProjectView).
-const isPondPage = () => !homeHidden() && !document.documentElement.classList.contains('is-info');
-const homeHidden = () => /\bis-(project|works|lab|crew)\b/.test(document.documentElement.className);
+// Project and gallery pages have their own backgrounds.
+const homeHidden = () => document.documentElement.matches('.is-project, .is-works, .is-lab, .is-crew');
+const projectsHidden = () => homeHidden() || document.documentElement.matches('.is-info, .is-contact');
 
 /* ---- typewriter primitives -------------------------------------------
    The text is never inserted character by character: it is all in the DOM
@@ -497,7 +495,7 @@ function setupProjects(list, projects) {
 
   // A tap outside the mobile project list folds the open card back up.
   document.addEventListener('click', (event) => {
-    if (!phoneLayout.matches || !openItem || homeHidden() || document.documentElement.classList.contains('is-info')) return;
+    if (!phoneLayout.matches || !openItem || projectsHidden()) return;
     if (!(event.target instanceof Element) || event.target.closest('.projects, .menu-panel, a, button')) return;
     if (document.getElementById('menuToggle')?.getAttribute('aria-expanded') === 'true') return;
     close(openItem);
@@ -605,7 +603,7 @@ function setupWheelStepping(list, step) {
 
   window.addEventListener('wheel', (e) => {
     if (stacked.matches || e.ctrlKey) return; // ctrl+wheel is pinch-zoom
-    if (homeHidden() || document.documentElement.classList.contains('is-info')) return;
+    if (projectsHidden()) return;
     const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1);
     if (Math.abs(dy) < Math.abs(e.deltaX)) return; // horizontal swipe
     e.preventDefault();
@@ -637,7 +635,7 @@ function setupWheelStepping(list, step) {
   let touch = null; // { x, y, done } for the finger down now
   window.addEventListener('touchstart', (e) => {
     touch = null;
-    if (!phone.matches || homeHidden() || document.documentElement.classList.contains('is-info') || e.touches.length !== 1) return;
+    if (!phone.matches || projectsHidden() || e.touches.length !== 1) return;
     if (insideScroller(e.target)) return; // e.g. the menu's text: it scrolls itself
     const t = e.touches[0];
     touch = { x: t.clientX, y: t.clientY, done: false };
@@ -723,41 +721,6 @@ function setupCursorLabel(list) {
     cursorTag.update(e, img ? 'Explore' : null);
   });
   list.addEventListener('pointerleave', () => cursorTag.hide());
-}
-
-/* ---- background video ---- */
-
-// On load the film eases in: it fades up from the page colour while settling
-// back from a slight zoom, alongside the rest of the page's entrance.
-const BACKDROP_IN = { delay: 0.05, duration: 1.8, zoom: 1.06, ease: 'expo.out' };
-
-function setupBackdropVideo() {
-  const root = document.documentElement;
-  const video = document.getElementById('bgVideo');
-  const reveal = () => root.classList.remove('bg-pending');
-  if (!video || !video.dataset.src) { reveal(); return null; }
-  video.poster = video.dataset.poster;
-  if (prefersReducedMotion) { reveal(); return video; } // poster only: nothing downloads
-  video.muted = true;
-  video.preload = 'auto';
-  video.src = video.dataset.src;
-  video.play().catch(() => {});
-
-  if (window.gsap && root.classList.contains('bg-pending')) {
-    gsap.set(video, { autoAlpha: 0, scale: BACKDROP_IN.zoom });
-    reveal();
-    gsap.to(video, {
-      autoAlpha: 1,
-      scale: 1,
-      duration: BACKDROP_IN.duration,
-      delay: BACKDROP_IN.delay,
-      ease: BACKDROP_IN.ease,
-      clearProps: 'opacity,visibility,transform',
-    });
-  } else {
-    reveal();
-  }
-  return video;
 }
 
 /* ---- hover sound -----------------------------------------------------------
@@ -926,7 +889,7 @@ function setupPondSound(ctx, isMuted) {
   }
 
   function sync() {
-    if (isMuted() || document.hidden || !isPondPage() || motion.matches) {
+    if (isMuted() || document.hidden || homeHidden() || motion.matches) {
       stop();
     } else if (!loading) {
       loading = true;
@@ -966,7 +929,7 @@ function setupPondSound(ctx, isMuted) {
   }
 
   pond.addEventListener('pond-ripple', ({ detail: e }) => {
-    if (isMuted() || !isPondPage()) return;
+    if (isMuted() || homeHidden()) return;
     const x = e.clientX, y = e.clientY, t = e.timeStamp;
     const pan = .68 * (2 * x / innerWidth - 1);
     const dt = previous ? t - previous.t : 0;
@@ -978,7 +941,7 @@ function setupPondSound(ctx, isMuted) {
       if (ctx.state === 'running') splash(pan, t);
       else ctx.resume().then(() => {
         // A touch browser may only unlock on finger-up. Never replay old taps.
-        if (!isMuted() && !document.hidden && isPondPage() && !motion.matches && performance.now() - t < 300) splash(pan, t);
+        if (!isMuted() && !document.hidden && !homeHidden() && !motion.matches && performance.now() - t < 300) splash(pan, t);
       }).catch(() => {});
     } else if (ctx.state === 'running') {
       swish(pan, speed);
@@ -1026,7 +989,7 @@ function setupInterfaceSound() {
 
   function render() {
     if (!toggle) return;
-    toggle.hidden = !canHover && !isPondPage();
+    toggle.hidden = !canHover && homeHidden();
     const on = !muted && ctx.state === 'running';
     toggle.setAttribute('aria-pressed', String(on));
     toggle.setAttribute('aria-label', on ? 'Mute sound' : 'Turn sound on');
@@ -1059,7 +1022,7 @@ function setupInterfaceSound() {
   // than Chrome about which events qualify). Hovering and scrolling never do.
   const unlock = (e) => {
     if (toggle && e.target instanceof Node && toggle.contains(e.target)) return; // the toggle handles itself
-    if (!muted && (canHover || isPondPage()) && ctx.state !== 'running') ctx.resume().catch(() => {});
+    if (!muted && (canHover || !homeHidden()) && ctx.state !== 'running') ctx.resume().catch(() => {});
   };
   ['pointerdown', 'pointerup', 'mousedown', 'click', 'keydown', 'keyup', 'touchend'].forEach((type) =>
     window.addEventListener(type, unlock, { passive: true, capture: true }));
@@ -1094,7 +1057,7 @@ function setupInterfaceSound() {
    menu closes on MENU, Escape, a click outside it, choosing WORKS (the page
    you're on), or opening a project. */
 
-function setupMenu(projectsPanel, { onHome, onWorks, onLab, onCrew, onInfo, aboutPanel } = {}) {
+function setupMenu(projectsPanel, { onHome, onWorks, onLab, onCrew, onInfo, onContact, aboutPanel } = {}) {
   const toggle = document.getElementById('menuToggle');
   const panel = document.getElementById('menuPanel');
   if (!toggle || !panel) return;
@@ -1147,18 +1110,14 @@ function setupMenu(projectsPanel, { onHome, onWorks, onLab, onCrew, onInfo, abou
   panel.addEventListener('click', (e) => {
     const item = e.target.closest('.menu-panel__item');
     if (!item) return;
-    // HOME is the home page (the featured projects); WORKS the page of all
-    // the projects; JOURNAL the experimental shots; BIO the info page;
-    // CONTACT is a mailto link (the browser opens the email) and INSTAGRAM
-    // a link to Instagram in a new tab; for both the menu just closes.
     if (item.dataset.page === 'instagram') {
       setSocialOpen(socialLinks ? socialLinks.hidden : false);
-    } else if (item.dataset.page === 'contact' || (item.dataset.page && item.dataset.page.startsWith('social-'))) {
+    } else if (item.dataset.page?.startsWith('social-')) {
       setSocialOpen(false);
       setOpen(false);
     } else if (item.dataset.page === 'home') {
       // Leaving the bio page: its panel stays folded as it fades out, as
-      // when leaving for WORKS (setInfo), rather than unfolding first.
+      // when leaving for Works, before the next panel arrives.
       setOpen(false, { restoreProject: !document.documentElement.classList.contains('is-info') });
       if (onHome) onHome();
     } else if (item.dataset.page === 'works' || item.dataset.page === 'lab' || item.dataset.page === 'crew') {
@@ -1167,11 +1126,14 @@ function setupMenu(projectsPanel, { onHome, onWorks, onLab, onCrew, onInfo, abou
       if (item.dataset.page === 'works' && onWorks) onWorks();
       if (item.dataset.page === 'lab' && onLab) onLab();
       if (item.dataset.page === 'crew' && onCrew) onCrew();
-    } else if (item.dataset.page === 'info') {
-      // The projects panel is about to step aside: keep its thumbnail
-      // folded away rather than unfolding it as the menu closes.
-      setOpen(false, { restoreProject: false });
-      if (onInfo) onInfo();
+    } else if (item.dataset.page === 'info' || item.dataset.page === 'contact') {
+      if (item.dataset.page === 'contact') {
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+      }
+      setOpen(false, { restoreProject: item.classList.contains('is-current') });
+      if (item.dataset.page === 'info') onInfo?.();
+      else onContact?.();
     }
   });
 
@@ -3350,21 +3312,27 @@ function setupProjectView(projects, list, projectsPanel, aboutPanel, works, lab,
   const animate = !!window.gsap && !prefersReducedMotion;
   let current = null;   // the project showing, or null
   let section = null;   // 'works' (/works), 'lab' (/journal) or 'crew' (/crew), else null
-  let infoOn = false;   // the info page (/info): the about panel instead of the projects
+  let homePage = 'home';
+  const homePanels = {
+    home: document.querySelector('.projects'),
+    info: document.querySelector('.about'),
+    contact: document.querySelector('.contact-panel'),
+  };
   let tl = null;
   const name = homeTitle.split(' — ')[0];
   const pageTitle = () => (section === 'works' ? `Our Project — ${name}`
     : section === 'lab' ? `Studio Stories — ${name}`
     : section === 'crew' ? `Our Crew — ${name}`
-    : infoOn ? `Meet Tully — ${name}` : homeTitle);
-  // Five layers: home (or info), Our Project, Studio Stories, Our Crew, a project.
+    : homePage === 'info' ? `Meet Tully — ${name}`
+    : homePage === 'contact' ? `Say Hello — ${name}` : homeTitle);
+  // Home, Meet Tully, and Say Hello share one layer. Galleries have their own.
   const layer = () => (current ? 'project' : section || 'home');
-  const currentPage = () => (current ? 'project' : section || (infoOn ? 'info' : 'home'));
+  const currentPage = () => (current ? 'project' : section || homePage);
   const layerEls = (l) => (l === 'project' ? [info, gallery]
     : l === 'works' ? [worksView]
     : l === 'lab' ? [labView]
     : l === 'crew' ? [crewView]
-    : [...document.querySelectorAll('.backdrop, .info, .projects, .about, .footer')]);
+    : [...document.querySelectorAll('.backdrop, .info, .projects, .about, .contact-panel, .footer')]);
   const soundBtn = () => document.querySelector('.sound-btn:not([hidden])'); // hidden on project pages only
 
   // The menu marks the page you're on: HOME, WORKS (the Works page and the
@@ -3377,35 +3345,32 @@ function setupProjectView(projects, list, projectsPanel, aboutPanel, works, lab,
     });
   }
 
-  // Swaps the projects panel and the about panel (both live on the home
-  // page): the one leaving fades down, the other rises in.
-  function setInfo(on, withMotion) {
-    if (on === infoOn) return;
-    infoOn = on;
+  // The homepage, bio, and contact page share the pond and swap their panels.
+  function setHomePanel(next, withMotion) {
+    if (next === homePage) return;
+    if (tl) { tl.progress(1).kill(); tl = null; }
+    const from = homePanels[homePage];
+    const to = homePanels[next];
+    homePage = next;
     if (!current) document.title = pageTitle();
-    const from = document.querySelector(on ? '.projects' : '.about');
-    const to = document.querySelector(on ? '.about' : '.projects');
     const swap = () => {
-      // The info page always arrives with its video unfolded (the menu that
-      // led here may have folded it).
-      if (on && aboutPanel) aboutPanel.restore();
-      root.classList.toggle('is-info', on);
-      if (on) { if (aboutPanel) aboutPanel.fit(); return; }
-      // Back to the projects, however the visitor got here (WORKS, Escape,
-      // the back button): unfold the thumbnail the menu folded away, and
-      // measure the panel again — it can't be measured while hidden.
-      if (projectsPanel) projectsPanel.restore();
-      measureProjectsPanel(to, document.getElementById('projectList'));
+      if (next === 'info') aboutPanel?.restore();
+      root.classList.toggle('is-info', next === 'info');
+      root.classList.toggle('is-contact', next === 'contact');
+      if (next === 'info') aboutPanel?.fit();
+      if (next === 'home') {
+        projectsPanel?.restore();
+        measureProjectsPanel(to, document.getElementById('projectList'));
+      }
     };
     if (!withMotion || !animate || !from || !to) { swap(); return; }
-    if (tl) tl.progress(1).kill();
     tl = gsap.timeline();
-    // The bio panel leaves as it does for the other pages (show): a plain
+    // The current panel leaves as it does for the other pages (show): a plain
     // fade, in place.
-    if (on) tl.to(from, { autoAlpha: 0, y: 8, duration: 0.25, ease: 'power2.out' });
+    if (next !== 'home') tl.to(from, { autoAlpha: 0, y: 8, duration: 0.25, ease: 'power2.out' });
     else tl.to(from, { autoAlpha: 0, duration: PROJECT_VIEW.out, ease: 'power2.out' });
     tl.call(() => { swap(); gsap.set(from, { clearProps: 'opacity,visibility,transform' }); });
-    if (on && aboutPanel) {
+    if (next === 'info' && aboutPanel) {
       // The bio panel unfolds like the menu closing (setupAboutPanel).
       tl.call(() => aboutPanel.arrive());
       tl.fromTo(to, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3, ease: 'power2.out' });
@@ -3747,8 +3712,8 @@ function setupProjectView(projects, list, projectsPanel, aboutPanel, works, lab,
       // menu folded away.
       if (next === 'home') {
         if (projectsPanel) projectsPanel.restore();
-        if (aboutPanel && infoOn) aboutPanel.restore();
-        if (!infoOn) measureProjectsPanel(document.querySelector('.projects'), document.getElementById('projectList'));
+        if (aboutPanel && homePage === 'info') aboutPanel.restore();
+        if (homePage === 'home') measureProjectsPanel(document.querySelector('.projects'), document.getElementById('projectList'));
       }
       // Start the films again now that they show: phones don't play a
       // video that was hidden when it was asked to (render asks earlier).
@@ -3821,8 +3786,8 @@ function setupProjectView(projects, list, projectsPanel, aboutPanel, works, lab,
         const back = [...layerEls('home'), ...(soundIn ? [sound] : [])];
         tl = gsap.timeline();
         tl.fromTo(back, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.45, ease: 'power2.out' });
-        if (infoOn && aboutPanel) aboutPanel.arrive(); // unfolds like the menu closing
-        else tl.fromTo('.projects', { y: 16 }, { y: 0, duration: 0.6, ease: PROJECT_VIEW.ease }, '<');
+        if (homePage === 'info' && aboutPanel) aboutPanel.arrive(); // unfolds like the menu closing
+        else tl.fromTo(homePanels[homePage], { y: 16 }, { y: 0, duration: 0.6, ease: PROJECT_VIEW.ease }, '<');
         tl.call(() => gsap.set(back, { clearProps: 'opacity,visibility,transform' }));
       }
     });
@@ -3835,7 +3800,7 @@ function setupProjectView(projects, list, projectsPanel, aboutPanel, works, lab,
     const wantWorks = !p && !!worksView && pathIs('works');
     const wantLab = !p && !!labView && pathIs('journal');
     const wantCrew = !p && !!crewView && pathIs('crew');
-    const wantInfo = !p && !wantWorks && !wantLab && !wantCrew && pathIs('info');
+    const nextHomePage = pathIs('info') ? 'info' : pathIs('contact') ? 'contact' : 'home';
     if (p) {
       if (p !== current) show('project', p, withMotion);
     } else if (wantWorks || wantLab || wantCrew) {
@@ -3844,12 +3809,12 @@ function setupProjectView(projects, list, projectsPanel, aboutPanel, works, lab,
     } else if (layer() !== 'home') {
       // Leaving a project, Works, Studio Stories or Our Crew: put the right panel in
       // place first, unseen, then the home page fades back in with it.
-      setInfo(wantInfo, false);
+      setHomePanel(nextHomePage, false);
       show('home', null, withMotion);
     } else {
-      setInfo(wantInfo, withMotion);
+      setHomePanel(nextHomePage, withMotion);
     }
-    setMenuCurrent(p || wantWorks ? 'works' : wantLab ? 'lab' : wantCrew ? 'crew' : wantInfo ? 'info' : 'home');
+    setMenuCurrent(p || wantWorks ? 'works' : wantLab ? 'lab' : wantCrew ? 'crew' : nextHomePage);
     syncVideo();
   }
 
@@ -3859,16 +3824,8 @@ function setupProjectView(projects, list, projectsPanel, aboutPanel, works, lab,
   function syncVideo() {
     const video = document.querySelector('.about__video');
     if (video) {
-      if (infoOn && layer() === 'home' && !prefersReducedMotion) video.play().catch(() => {});
+      if (homePage === 'info' && layer() === 'home' && !prefersReducedMotion) video.play().catch(() => {});
       else video.pause();
-    }
-    const bg = document.getElementById('bgVideo');
-    if (currentPage() === 'info') {
-      if (!bg.poster) setupBackdropVideo();
-      else if (!prefersReducedMotion) bg.play().catch(() => {});
-    } else {
-      bg.pause();
-      root.classList.remove('bg-pending');
     }
   }
 
@@ -3887,6 +3844,11 @@ function setupProjectView(projects, list, projectsPanel, aboutPanel, works, lab,
   function goInfo() {
     if (currentPage() === 'info') return;
     navigate('/info', { page: 'info' });
+  }
+
+  function goContact() {
+    if (currentPage() === 'contact') return;
+    navigate('/contact', { page: 'contact' });
   }
 
   function goWorks() {
@@ -4033,12 +3995,12 @@ function setupProjectView(projects, list, projectsPanel, aboutPanel, works, lab,
   render(false); // a direct link to a project (or /info) opens it at once
   // Landing straight on the bio page: the panel unfolds like the menu
   // closing, as it does when arriving from another page.
-  if (infoOn && !current && animate) {
+  if (homePage === 'info' && !current && animate) {
     gsap.fromTo('.about', { autoAlpha: 0 },
       { autoAlpha: 1, duration: 0.3, delay: 0.15, ease: 'power2.out', clearProps: 'opacity,visibility',
         onStart: () => { if (aboutPanel) aboutPanel.arrive(); } });
   }
-  return { open, goHome, goInfo, goWorks, goLab, goCrew };
+  return { open, goHome, goInfo, goContact, goWorks, goLab, goCrew };
 }
 
 /* ---- boot ---------------------------------------------------------------- */
@@ -4078,6 +4040,7 @@ setupMenu(projectsPanel, {
   onLab: () => projectView && projectView.goLab(),
   onCrew: () => projectView && projectView.goCrew(),
   onInfo: () => projectView && projectView.goInfo(),
+  onContact: () => projectView && projectView.goContact(),
 });
 
 setupHomeLink();

@@ -5,11 +5,11 @@ import { makeTurtle, resources, leaves } from './models.js';
 const canvas=document.querySelector('#pond');
 const root=document.documentElement;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-const visible=()=>!document.hidden && !root.matches('.is-project,.is-works,.is-lab,.is-crew,.is-info');
+const visible=()=>!document.hidden && !root.matches('.is-project,.is-works,.is-lab,.is-crew');
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
 const {sin,cos,hypot,atan2}=Math;
 const loader=new T.TextureLoader();
-const ignoresWater=e=>!visible() || reduce.matches || e.target.closest('a,button,.projects,.menu-panel,.about');
+const ignoresWater=e=>!visible() || reduce.matches || e.target.closest('a,button,.projects,.menu-panel,.about,.contact-panel');
 // One audio update per accepted input, even when a long stroke needs several drops.
 const soundRipple=e=>canvas.dispatchEvent(new CustomEvent('pond-ripple',{detail:e}));
 const waterScale=(w,h)=>Math.max(Math.max(w,h)/3, Math.min(w,h)*Math.min(1.46,Math.sqrt(Math.max(w,h)/Math.min(w,h)*.89)));
