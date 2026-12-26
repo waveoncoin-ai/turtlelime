@@ -579,11 +579,9 @@ html:not(.is-info) .about,
      white over the page). */
   background: color-mix(in srgb, #fff 50%, var(--bg));
 }
-.about__media {
+.about__gif {
   position: absolute;
   inset: 0;
-}
-.about__media > :is(img, video) {
   display: block;
   width: 100%;
   height: 100%;
