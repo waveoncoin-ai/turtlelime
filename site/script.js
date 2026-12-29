@@ -61,6 +61,7 @@ function releaseTypeLines(prepared) {
 // onFrame(line, t) lets a caller drive another visual off this exact tween
 // (t = revealed fraction, 0–1).
 function addTypeTweens(tl, prepared, { stagger = 0.075, at = 0, onFrame, marker = true, perChar = 0.028 } = {}) {
+  if (marker) prepared.forEach(line => { line.width = line.text.offsetWidth; });
   prepared.forEach((line, i) => {
     const progress = { v: 0 };
     const duration = line.chars * perChar;
@@ -74,7 +75,7 @@ function addTypeTweens(tl, prepared, { stagger = 0.075, at = 0, onFrame, marker 
       onUpdate: () => {
         const t = progress.v;
         line.el.style.setProperty('--type-reveal', t * 100 + '%');
-        if (marker) line.el.style.setProperty('--type-caret', t * line.text.offsetWidth + 'px');
+        if (marker) line.el.style.setProperty('--type-caret', t * line.width + 'px');
         if (onFrame) onFrame(line, t);
       },
     }, start);
@@ -84,41 +85,6 @@ function addTypeTweens(tl, prepared, { stagger = 0.075, at = 0, onFrame, marker 
     }
   });
   return tl;
-}
-
-/* ---- page load reveal --------------------------------------------------- */
-
-function setupTypewriter() {
-  const root = document.documentElement;
-  const done = () => root.classList.remove('type-armed');
-
-  if (!window.gsap || prefersReducedMotion) return done();
-
-  // Lines must be measured in the face they render in. Start at once when
-  // Proto Mono is already there, otherwise wait for just that face (capped).
-  const FACE = '500 12px "Proto Mono"';
-  const fonts = document.fonts;
-  if (!fonts || !fonts.check || fonts.check(FACE)) return runTypewriter(done);
-  Promise.race([fonts.load(FACE), new Promise((r) => setTimeout(r, 400))]).then(() => runTypewriter(done));
-}
-
-function runTypewriter(done) {
-  // Reading order: header, centre column, footer. (Not the project rows —
-  // those arrive with their cards.)
-  const lines = [
-    ...document.querySelectorAll('.menu-btn__label, .ident > *'),
-    ...document.querySelectorAll('.info .info__label, .info li, .info .info__value'),
-    ...document.querySelectorAll('.footer'),
-  ];
-  if (!lines.length) return done();
-
-  const prepared = prepareTypeLines(lines);
-  done(); // everything is clipped to zero width now, so nothing shows yet
-
-  const tl = gsap.timeline({ onComplete: () => releaseTypeLines(prepared) });
-  addTypeTweens(tl, prepared, { stagger: 0.075 });
-  // The project rows don't type: they arrive with their cards (see
-  // playProjectsEntrance).
 }
 
 /* ---- button hover: retype + dark fill wipe ------------------------------
@@ -137,7 +103,7 @@ function setupHoverRetypeButtons(buttons) {
     if (!label) return;
     button.addEventListener('pointerenter', () => {
       // Ignored rather than restarted, so two tweens never fight over one line.
-      if (busy.has(button) || document.documentElement.classList.contains('type-armed')) return;
+      if (busy.has(button)) return;
       busy.add(button);
       const prepared = prepareTypeLines([label]);
       const box = button.getBoundingClientRect().width;
@@ -461,20 +427,6 @@ function setupProjects(list, projects) {
     userOpened();
   });
 
-  playProjectsEntrance(list);
-
-  // The thumbnails load when a card first opens; fetch the photos ahead,
-  // once the page has settled, so a card never unfolds onto an empty frame
-  // with its picture popping in after. (Videos still load on opening.)
-  const warmThumbs = () => setTimeout(() => {
-    list.querySelectorAll('.projects__item').forEach((item) => {
-      const p = projects[Number(item.dataset.index)];
-      const thumb = item.querySelector('.projects__media img');
-      if (p && thumb && !thumb.dataset.src && p.image) setThumb(thumb, p.image, p.alt, null, p.focus);
-    });
-  }, 1200);
-  if (document.readyState === 'complete') warmThumbs(); else window.addEventListener('load', warmThumbs, { once: true });
-
   const phoneLayout = window.matchMedia('(max-width: 820px)');
   setupWheelStepping(list, (dir) => {
     const items = [...list.querySelectorAll('.projects__item')];
@@ -531,51 +483,6 @@ function setupProjects(list, projects) {
    so the first row arrives last at the top. Each
    card opens up its own height (pushing the panel up) while its contents
    rise in from below. */
-
-const PROJECTS_ENTRANCE = {
-  start: 0.15,    // s after load
-  fade: 0.7,      // s for the panel itself to fade / rise in
-  stagger: 0.16,  // s between cards
-  grow: 1.1,      // s for a card to open up its height
-  childStagger: 0.08, // s between a card's row and its image
-  rise: 24,       // px the contents travel up
-  ease: 'expo.out', // fast start, firm settle — no slow ease-in
-};
-
-// When card k (0 = the first to arrive, the bottom row) starts to arrive.
-function projectsEntranceAt(k) {
-  return PROJECTS_ENTRANCE.start + 0.1 + k * PROJECTS_ENTRANCE.stagger;
-}
-
-function playProjectsEntrance(list) {
-  if (!window.gsap || prefersReducedMotion) return;
-  const panel = list.closest('.projects');
-  const items = [...list.children];
-  if (!items.length) return;
-  const contents = items.flatMap((item) => [...item.children]);
-  const gap = parseFloat(getComputedStyle(list).rowGap) || 0;
-
-  gsap.set(panel, { autoAlpha: 0, y: 16 });
-  // Collapsed: no height, and a negative margin cancels the list's gap so
-  // an empty slot takes no room at all.
-  items.forEach((item, i) => gsap.set(item, { height: 0, overflow: 'hidden', marginTop: i ? -gap : 0 }));
-  gsap.set(contents, { y: PROJECTS_ENTRANCE.rise, autoAlpha: 0 });
-
-  const tl = gsap.timeline({
-    delay: PROJECTS_ENTRANCE.start,
-    onComplete: () => gsap.set([panel, ...items, ...contents], { clearProps: 'transform,opacity,visibility,height,overflow,marginTop' }),
-  });
-  tl.to(panel, { autoAlpha: 1, y: 0, duration: PROJECTS_ENTRANCE.fade, ease: PROJECTS_ENTRANCE.ease }, 0);
-  // Bottom row first: the panel is anchored at the bottom, so each new card
-  // pushes it up.
-  [...items].reverse().forEach((item, k) => {
-    const at = projectsEntranceAt(k) - PROJECTS_ENTRANCE.start;
-    tl.to(item, { height: 'auto', marginTop: 0, duration: PROJECTS_ENTRANCE.grow, ease: PROJECTS_ENTRANCE.ease }, at);
-    tl.to(item.children, {
-      y: 0, autoAlpha: 1, duration: PROJECTS_ENTRANCE.grow * 0.8, ease: PROJECTS_ENTRANCE.ease, stagger: PROJECTS_ENTRANCE.childStagger,
-    }, at + PROJECTS_ENTRANCE.childStagger);
-  });
-}
 
 /* ---- scroll → next / previous card ---------------------------------------
    Each scroll gesture moves the open card by one: down opens the next card,
@@ -834,11 +741,11 @@ function setupPondSound(ctx, isMuted) {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const active = new Set();
   const clips = {};
-  let loading = false, wake = null, previous = null, lastTap = -Infinity, variation = 0;
+  let loading, wake = null, previous = null, lastTap = -Infinity, variation = 0;
 
   async function load(name) {
     try {
-      const response = await fetch('assets/sounds/water-' + name + '.wav');
+      const response = await fetch('assets/sounds/water-' + name + '.mp3');
       if (!response.ok) throw new Error(response.statusText);
       const data = await response.arrayBuffer();
       clips[name] = await new Promise((resolve, reject) => ctx.decodeAudioData(data, resolve, reject));
@@ -891,10 +798,10 @@ function setupPondSound(ctx, isMuted) {
   function sync() {
     if (isMuted() || document.hidden || homeHidden() || motion.matches) {
       stop();
-    } else if (!loading) {
-      loading = true;
-      ['swish', 'drop', 'plop'].forEach(load);
+    } else if (ctx.state === 'running' && !loading) {
+      loading = Promise.all(['drop', 'plop', 'swish'].map(load));
     }
+    return loading;
   }
 
   function splash(pan, t) {
@@ -938,10 +845,10 @@ function setupPondSound(ctx, isMuted) {
       : .2;
     previous = { x, y, t };
     if (e.type === 'pointerdown') {
-      if (ctx.state === 'running') splash(pan, t);
-      else ctx.resume().then(() => {
-        // A touch browser may only unlock on finger-up. Never replay old taps.
-        if (!isMuted() && !document.hidden && !homeHidden() && !motion.matches && performance.now() - t < 300) splash(pan, t);
+      if (ctx.state === 'running' && clips.drop) splash(pan, t);
+      else ctx.resume().then(sync).then(() => {
+        // Touch may unlock on finger-up. Skip splashes delayed by the download.
+        if (!isMuted() && !document.hidden && !homeHidden() && !motion.matches && performance.now() - t < 500) splash(pan, t);
       }).catch(() => {});
     } else if (ctx.state === 'running') {
       swish(pan, speed);
@@ -1015,7 +922,7 @@ function setupInterfaceSound() {
     });
   }
   new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-  ctx.addEventListener?.('statechange', render);
+  ctx.addEventListener?.('statechange', () => { render(); syncPond(); });
   render();
 
   // Any other click or key press also unlocks the sound (Safari is stricter
@@ -1168,120 +1075,6 @@ function setupHomeLink() {
   });
 }
 
-/* ---- crisp dithered video ---------------------------------------------------
-   The info page's spin video is a dithered image: scattered 2 × 2-pixel dots.
-   Shown scaled down, the browser smooths it, averaging neighbouring dots into
-   blur and moiré, worse the smaller it gets. So every frame is redrawn on a
-   canvas at the device's own pixel resolution with smoothing switched off:
-   each screen pixel takes one whole dot. Because the dots are scattered (not
-   a regular grid), that keeps the look of the dither — and its tones — at
-   any size. Cropped to fill the box like object-fit: cover, centred. */
-
-function setupDitherVideo(video, canvas) {
-  const ctx = canvas && canvas.getContext('2d', { alpha: false });
-  if (!video || !ctx) return;
-  const box = canvas.parentElement;
-  let raf = 0;
-  let lastTime = -1;
-  let steps = [];    // the larger in-between drawings, when drawn small: n×, n/2×, … 2× the canvas
-
-  function resize() {
-    const r = box.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
-    const w = Math.max(1, Math.round(r.width * dpr));
-    const h = Math.max(1, Math.round(r.height * dpr));
-    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-  }
-
-  function draw() {
-    const vw = video.videoWidth;
-    const vh = video.videoHeight;
-    if (!vw || !vh || video.readyState < 2) return;
-    const cw = canvas.width;
-    const ch = canvas.height;
-    const scale = Math.max(cw / vw, ch / vh);
-    const sw = cw / scale;
-    const sh = ch / scale;
-    const sx = (vw - sw) / 2;
-    const sy = (vh - sh) / 2;
-    // Video pixels per screen pixel. Up to about two (one dither dot per
-    // screen pixel), every dot is kept. Drawn smaller — as when the menu
-    // shrinks the video, more so on a screen with fewer pixels than a
-    // Retina one — that sampling would skip dots at random and the image
-    // breaks up into grain. Then it's drawn at a size that keeps every dot
-    // (n× the canvas, n a power of two) and halved step by step down to the
-    // canvas: each halving averages every 2 × 2 dots exactly, like a
-    // zoomed-out view of the larger picture. (One big reduction instead
-    // isn't averaged evenly by every browser — Chrome on a PC skipped dots.)
-    const k = 1 / scale;
-    const n = k > 2.5 ? 2 ** Math.ceil(Math.log2(k / 2)) : 1;
-    if (n < 2) {
-      ctx.imageSmoothingEnabled = false; // reset by a resize, so set every time
-      ctx.drawImage(video, sx, sy, sw, sh, 0, 0, cw, ch);
-    } else {
-      const levels = Math.log2(n); // drawings at n×, n/2×, … 2× the canvas
-      if (steps.length !== levels || steps[0].width !== cw * n || steps[0].height !== ch * n) {
-        steps = [];
-        for (let m = n; m >= 2; m /= 2) {
-          const c = document.createElement('canvas');
-          c.width = cw * m;
-          c.height = ch * m;
-          steps.push(c.getContext('2d', { alpha: false }));
-        }
-      }
-      steps[0].imageSmoothingEnabled = false;
-      steps[0].drawImage(video, sx, sy, sw, sh, 0, 0, cw * n, ch * n);
-      const targets = [...steps.slice(1), ctx];
-      targets.forEach((t, i) => {
-        t.imageSmoothingEnabled = true;
-        t.imageSmoothingQuality = 'low'; // 2:1 bilinear = the exact 2 × 2 average
-        t.drawImage(steps[i].canvas, 0, 0, t.canvas.width, t.canvas.height);
-      });
-    }
-    box.classList.add('dither-live');
-  }
-
-  // While playing, redraw whenever the video has moved on to a new frame.
-  // (A plain animation loop rather than requestVideoFrameCallback: that one
-  // relies on the video itself being composited, and here it's covered.)
-  function loop() {
-    if (video.currentTime !== lastTime) {
-      lastTime = video.currentTime;
-      draw();
-    }
-    if (video.paused || video.ended) { raf = 0; return; }
-    raf = requestAnimationFrame(loop);
-  }
-  function start() {
-    if (!raf) raf = requestAnimationFrame(loop);
-  }
-
-  video.addEventListener('play', start);
-  ['loadeddata', 'seeked'].forEach((type) => video.addEventListener(type, draw));
-  // While the box is animating to a new size, the canvas keeps its pixel
-  // size and is simply shown smaller or larger: redrawing at every in-between
-  // size would shift which dots are picked from frame to frame, and the
-  // image would flicker. setupAboutPanel holds it ('dither:hold', with the
-  // size to draw at, if any) and lets go once the box has its final size.
-  let held = false;
-  box.addEventListener('dither:hold', (e) => {
-    const { hold = false, width, height } = e.detail || {};
-    held = hold;
-    if (width && height) {
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = Math.max(1, Math.round(width * dpr));
-      canvas.height = Math.max(1, Math.round(height * dpr));
-      draw();
-    } else if (!held) {
-      resize();
-      draw();
-    }
-  });
-  new ResizeObserver(() => { if (held) return; resize(); draw(); }).observe(box);
-  resize();
-  draw();
-}
-
 // "syla india" → "Syla India" for the tab and search results (titles
 // typed all in one case; mixed case is kept). As in tools/pages.mjs.
 function niceTitle(t) {
@@ -1371,10 +1164,6 @@ function setupAboutPanel() {
     sized = true;
   }
 
-  // Keeps the video's drawing at one size while it scales (setupDitherVideo).
-  function holdDither(hold, width, height) {
-    fig.dispatchEvent(new CustomEvent('dither:hold', { detail: { hold, width, height } }));
-  }
   // While the panel changes width the text keeps its own, so it doesn't
   // re-wrap as it goes; the panel clips it.
   function pinText(width) {
@@ -1392,12 +1181,11 @@ function setupAboutPanel() {
     if (!animate) { applySmall(); return; }
     const t = small();
     sized = true;
-    holdDither(true);
     pinText(full.textW);
     // All at once, from the click: the video scales down as the text fades
     // and folds away.
     tl = gsap.timeline({
-      onComplete: () => { tl = null; panel.classList.add('is-collapsed'); holdDither(false); },
+      onComplete: () => { tl = null; panel.classList.add('is-collapsed'); },
     });
     tl.to(text.children, { opacity: 0, y: 8, stagger: 0.03, ...ABOUT_TEXT_OUT }, 0)
       .to(text, { ...t.text, ...ABOUT_FOLD }, 0)
@@ -1409,12 +1197,11 @@ function setupAboutPanel() {
     if (!collapsed) return;
     collapsed = false;
     stop();
-    if (!sized || !full || !animate || !shown()) { clear(); holdDither(false); return; }
+    if (!sized || !full || !animate || !shown()) { clear(); return; }
     panel.classList.remove('is-collapsed');
     // Drawn at full size from the start, so it's sharp as it grows.
-    holdDither(true, full.figW, full.figH);
     pinText(full.textW);
-    tl = gsap.timeline({ onComplete: () => { tl = null; clear(); holdDither(false); } });
+    tl = gsap.timeline({ onComplete: () => { tl = null; clear(); } });
     tl.to(panel, { width: full.panelW, ...ABOUT_FOLD }, 0)
       .to(fig, { width: full.figW, height: full.figH, ...ABOUT_FOLD }, 0)
       .to(text, { height: full.textH, paddingTop: full.padT, paddingBottom: full.padB, marginTop: 0, ...ABOUT_FOLD }, 0)
@@ -1763,28 +1550,6 @@ function setupWorksView(projects, { onOpen } = {}) {
     return loading;
   }
 
-  // Warm up in the background, so the page is ready when it's opened.
-  const warm = () => setTimeout(ready, 2500);
-  if (document.readyState === 'complete') warm(); else window.addEventListener('load', warm, { once: true });
-
-  panel.addEventListener('click', (e) => {
-    const card = e.target instanceof Element && e.target.closest('.work-card');
-    if (!card || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // new tab etc.: the link
-    e.preventDefault();
-    if (onOpen) onOpen(card.dataset.id);
-  });
-  panel.addEventListener('pointermove', (e) => {
-    if (e.pointerType === 'touch') return;
-    const media = e.target instanceof Element && e.target.closest('.work-card__media');
-    cursorTag.update(e, media ? 'Explore' : null);
-  });
-  panel.addEventListener('pointerleave', () => cursorTag.hide());
-
-  // ---- pictures settle as they arrive ----
-  // A picture waiting to arrive is hidden, zoomed in and blurred (styles.css,
-  // .work-card.is-arriving); settling plays it back to normal. On the first
-  // screen that happens as the page opens (playIn); further down, as each
-  // card scrolls into view.
   const waiting = new Set();
   let visit = 0; // which opening of the page a settle belongs to
   function holdPicture(c) {
@@ -1920,9 +1685,6 @@ function setupCrewView(crew) {
     }
     return loading;
   }
-
-  const warm = () => setTimeout(ready, 2500);
-  if (document.readyState === 'complete') warm(); else window.addEventListener('load', warm, { once: true });
 
   let visit = 0;
   function holdPicture(c) {
@@ -3203,10 +2965,6 @@ function setupLabView(shots) {
   }
   const closeShot = (instant) => mediaViewer.close(instant);
 
-  // Warm up in the background, so the shots are in when the page opens.
-  const warm = () => setTimeout(() => { build(); ready(); }, 3000);
-  if (document.readyState === 'complete') warm(); else window.addEventListener('load', warm, { once: true });
-
   return {
     view,
     setActive(on) {
@@ -3357,7 +3115,11 @@ function setupProjectView(projects, list, projectsPanel, aboutPanel, works, lab,
       if (next === 'info') aboutPanel?.restore();
       root.classList.toggle('is-info', next === 'info');
       root.classList.toggle('is-contact', next === 'contact');
-      if (next === 'info') aboutPanel?.fit();
+      if (next === 'info') {
+        const mascot = to.querySelector('.about__gif');
+        if (!mascot.hasAttribute('src')) mascot.src = mascot.dataset.src;
+        aboutPanel?.fit();
+      }
       if (next === 'home') {
         projectsPanel?.restore();
         measureProjectsPanel(to, document.getElementById('projectList'));
@@ -3715,9 +3477,6 @@ function setupProjectView(projects, list, projectsPanel, aboutPanel, works, lab,
         if (aboutPanel && homePage === 'info') aboutPanel.restore();
         if (homePage === 'home') measureProjectsPanel(document.querySelector('.projects'), document.getElementById('projectList'));
       }
-      // Start the films again now that they show: phones don't play a
-      // video that was hidden when it was asked to (render asks earlier).
-      syncVideo();
     };
 
     // The Works page stays hidden until its images are in, then the cards
@@ -3815,18 +3574,6 @@ function setupProjectView(projects, list, projectsPanel, aboutPanel, works, lab,
       setHomePanel(nextHomePage, withMotion);
     }
     setMenuCurrent(p || wantWorks ? 'works' : wantLab ? 'lab' : wantCrew ? 'crew' : nextHomePage);
-    syncVideo();
-  }
-
-  // The info page's spin video plays only while that page shows (and not
-  // at all for visitors who asked for reduced motion: they see its first
-  // frame).
-  function syncVideo() {
-    const video = document.querySelector('.about__video');
-    if (video) {
-      if (homePage === 'info' && layer() === 'home' && !prefersReducedMotion) video.play().catch(() => {});
-      else video.pause();
-    }
   }
 
   // Each visit is a history entry (so the browser's back button works),
@@ -3983,15 +3730,6 @@ function setupProjectView(projects, list, projectsPanel, aboutPanel, works, lab,
     });
   });
 
-  // The spin video is the original, full-quality file (10 MB): fetch it in
-  // the background once the page has settled, so it's ready by the time
-  // someone opens INFO without slowing the homepage's first load.
-  const spin = document.querySelector('.about__video');
-  if (spin) {
-    const warm = () => setTimeout(() => { if (spin.preload !== 'auto') { spin.preload = 'auto'; spin.load(); syncVideo(); } }, 2000);
-    if (document.readyState === 'complete') warm(); else window.addEventListener('load', warm, { once: true });
-  }
-
   render(false); // a direct link to a project (or /info) opens it at once
   // Landing straight on the bio page: the panel unfolds like the menu
   // closing, as it does when arriving from another page.
@@ -4032,7 +3770,6 @@ const worksView = setupWorksView(allProjects, { onOpen: (id) => projectView && p
 const labView = setupLabView(typeof LAB_SHOTS !== 'undefined' ? LAB_SHOTS : []);
 const crewView = setupCrewView(typeof CREW !== 'undefined' ? CREW : []);
 projectView = setupProjectView(allProjects, projectList, projectsPanel, aboutPanel, worksView, labView, crewView);
-setupDitherVideo(document.querySelector('.about__video'), document.querySelector('.about__canvas'));
 setupMenu(projectsPanel, {
   aboutPanel,
   onHome: () => projectView && projectView.goHome(),
@@ -4046,6 +3783,4 @@ setupMenu(projectsPanel, {
 setupHomeLink();
 setupInterfaceSound();
 
-// After the rows exist and the clock has its real time, so both type in.
-setupTypewriter();
 setupHoverRetypeButtons(document.querySelectorAll('.menu-btn'));

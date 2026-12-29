@@ -1,4 +1,4 @@
-import { build } from 'esbuild';
+import { build, transform } from 'esbuild';
 import { closeSync, mkdirSync, openSync, readFileSync, readSync, statSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
@@ -10,10 +10,20 @@ function records(path) {
   return JSON.parse(source.slice(source.indexOf('[', source.indexOf('const ')), source.lastIndexOf(']') + 1));
 }
 
-await build({
-  entryPoints: [fileURLToPath(new URL('./pond/main.js', import.meta.url))],
-  bundle: true, format: 'esm', minify: true, outfile: join(root, 'pond/main.js'),
-});
+const pondSource = name => fileURLToPath(new URL('./pond/' + name, import.meta.url));
+const appSource = ['content/projects.js', 'content/lab.js', 'content/crew.js', 'script.js'].map(read).join('\n');
+
+await Promise.all([
+  build({ entryPoints: [pondSource('start.js')], bundle: true,
+    format: 'esm', minify: true, outfile: join(root, 'pond/start.js') }),
+  build({ entryPoints: [pondSource('worker.js')], bundle: true, external: ['./main.js'],
+    format: 'esm', minify: true, outfile: join(root, 'pond/worker.js') }),
+  build({ entryPoints: [pondSource('main.js')], bundle: true,
+    format: 'esm', minify: true, outfile: join(root, 'pond/main.js') }),
+  transform(appSource, { minify: true }).then(result => writeFileSync(join(root, 'app.min.js'), result.code)),
+  transform(read('styles.css'), { loader: 'css', minify: true })
+    .then(result => writeFileSync(join(root, 'styles.min.css'), result.code)),
+]);
 
 const projects = records('content/projects.js');
 const shots = records('content/lab.js');
@@ -53,8 +63,9 @@ const files = new Set([
   'index.html', 'works.html', 'info.html', 'contact.html', 'journal.html', 'crew.html', 'robots.txt',
   'styles.css', 'script.js', 'vendor/gsap/gsap.min.js', 'content/projects.js', 'content/lab.js', 'content/crew.js',
   'assets/sounds/click.wav', 'media/tully-bio.gif',
-  'pond/spring.png', 'pond/green-turtle.png', 'pond/tall.webp', 'pond/three-LICENSE.txt',
-  'assets/sounds/water-swish.wav', 'assets/sounds/water-drop.wav', 'assets/sounds/water-plop.wav',
+  'pond/spring.webp', 'pond/green-turtle.webp', 'pond/worker.js', 'pond/main.js', 'pond/three-LICENSE.txt',
+  'pond/tall.webp', 'pond/tall-small.webp', 'pond/wide.webp', 'pond/wide-small.webp',
+  'assets/sounds/water-swish.mp3', 'assets/sounds/water-drop.mp3', 'assets/sounds/water-plop.mp3',
 ]);
 for (const match of read('index.html').matchAll(/(?:href|src)="\/?([^":]+\.[a-z0-9]+)"/gi)) {
   files.add(match[1]);

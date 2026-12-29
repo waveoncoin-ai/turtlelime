@@ -2,8 +2,7 @@ import * as T from 'three';
 
 const pi=Math.PI, tau=pi*2;
 export function paint(n,draw) {
-  const canvas=document.createElement('canvas');
-  canvas.width=canvas.height=n;
+  const canvas=new OffscreenCanvas(n,n);
   draw(canvas.getContext('2d'),n);
   const map=new T.CanvasTexture(canvas);
   map.colorSpace=T.SRGBColorSpace;

@@ -1,24 +1,21 @@
 import * as T from 'three';
-import { Surface, waterMaterial } from './water.js';
+import { texture, waterMaterial } from './water.js';
+import { Surface, clamp, waterScale } from './surface.js';
 import { makeTurtle, resources, leaves } from './models.js';
 
-const canvas=document.querySelector('#pond');
-const root=document.documentElement;
-const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-const visible=()=>!document.hidden && !root.matches('.is-project,.is-works,.is-lab,.is-crew');
-const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
 const {sin,cos,hypot,atan2}=Math;
-const loader=new T.TextureLoader();
-const ignoresWater=e=>!visible() || reduce.matches || e.target.closest('a,button,.projects,.menu-panel,.about,.contact-panel');
-// One audio update per accepted input, even when a long stroke needs several drops.
-const soundRipple=e=>canvas.dispatchEvent(new CustomEvent('pond-ripple',{detail:e}));
-const waterScale=(w,h)=>Math.max(Math.max(w,h)/3, Math.min(w,h)*Math.min(1.46,Math.sqrt(Math.max(w,h)/Math.min(w,h)*.89)));
+async function loadTexture(name) {
+  const response = await fetch(new URL(name + '.webp', import.meta.url));
+  if (!response.ok) throw new Error(response.statusText);
+  const bitmap = await createImageBitmap(await response.blob(), { imageOrientation: 'flipY' });
+  const texture = new T.Texture(bitmap);
+  texture.colorSpace = T.SRGBColorSpace;
+  texture.needsUpdate = true;
+  return texture;
+}
 
-async function pond() {
-  const context=canvas.getContext('webgl2',{alpha:false,antialias:false});
-  if (!context) return fallback();
-  const [floor,turtle]=await Promise.all(['spring','green-turtle'].map(name=>loader.loadAsync('pond/'+name+'.png')));
-  floor.colorSpace=turtle.colorSpace=T.SRGBColorSpace;
+export async function startPond(canvas, context, notify) {
+  const [floor,turtle]=await Promise.all(['spring','green-turtle'].map(loadTexture));
   const renderer=new T.WebGLRenderer({canvas,context,alpha:false});
   renderer.autoClear=false;
   const pool=new T.Scene(), surface=new T.Scene(), floating=new T.Scene();
@@ -36,7 +33,9 @@ async function pond() {
   pool.add(key,new T.HemisphereLight(0xd8fff9,0x87cabc,1.72));
   const assets=resources(turtle);
   const pads=leaves(floating,pool,assets);
-  let w,h,unit,grid,time=0,frame,last,dirty=true;
+  let w,h,unit,grid,rippleMap,time=0,frame,last,dirty=true;
+  let state={width:0,height:0,dpr:1,active:false,reduced:false};
+  let showing=false;
   const swimmers=[
     [.485,.52,.83,.216,0xfff6d9],
     [.783,.385,-2.21,.157,0xc7ffeb],
@@ -49,7 +48,7 @@ async function pond() {
   }));
   const portrait=[[.416,.581],[.691,.367],[.219,.309],[.711,.81],[.175,.791]];
   function resize() {
-    const W=canvas.clientWidth,H=canvas.clientHeight;
+    const {width:W,height:H,dpr}=state;
     if (!W || !H) return;
     const reset=!w || (w<h)!==(W<H);
     w=W; h=H;
@@ -58,17 +57,18 @@ async function pond() {
       const [u,v]=w<h?portrait[i]:[s.u,s.v];
       s.x=u; s.y=v;
     });
-    const dpr=Math.min(Math.max(devicePixelRatio,1.25),1.8,Math.sqrt(1800000/(w*h)));
-    renderer.setSize(Math.round(w*dpr),Math.round(h*dpr),false);
+    const scale=Math.min(dpr, 1.2, Math.sqrt(850000/(w*h)));
+    renderer.setSize(Math.round(w*scale),Math.round(h*scale),false);
     target.setSize(canvas.width,canvas.height);
     camera.right=w; camera.top=h; camera.updateProjectionMatrix();
     const bw=Math.max(w,h*floor.image.width/floor.image.height);
     const bh=bw*floor.image.height/floor.image.width;
     bed.position.set(w*.60-bw*.10,h*.5,-1300);
     bed.scale.set(bw,bh,1);
-    grid?.map.dispose();
+    rippleMap?.dispose();
     grid=new Surface(w,h,unit);
-    water.uniforms.ripples.value=grid.map;
+    rippleMap=texture(new Uint8Array(grid.pixels.buffer),grid.w,grid.h);
+    water.uniforms.ripples.value=rippleMap;
     water.uniforms.aspect.value.set(w/unit,h/unit);
     dirty=false;
   }
@@ -119,12 +119,19 @@ async function pond() {
 
   function draw(now) {
     frame=0;
-    if (!visible() || context.isContextLost()) return;
+    if (!state.active || context.isContextLost()) return;
+    if (!dirty && last && now-last<31 && !state.reduced) {
+      frame=requestAnimationFrame(draw);
+      return;
+    }
     if (dirty) resize();
     if (!grid) return;
-    const dt=reduce.matches || !last ? 0 : Math.min(.075,(now-last)/1000);
+    const dt=state.reduced || !last ? 0 : Math.min(.075,(now-last)/1000);
     last=now; time+=dt;
-    grid.update(dt);
+    if (grid.remaining) {
+      grid.update(dt);
+      rippleMap.needsUpdate=true;
+    }
     water.uniforms.time.value=time;
     for(const s of swimmers) swim(s,dt);
     for(const place of pads) place(w,h,unit,time);
@@ -135,35 +142,40 @@ async function pond() {
     renderer.clear();
     renderer.render(surface,camera);
     renderer.render(floating,camera);
-    if(!reduce.matches) frame=requestAnimationFrame(draw);
+    if (!showing) { showing=true; notify({ type:'ready' }); }
+    if(!state.reduced) frame=requestAnimationFrame(draw);
   }
   function resume() {
-    if(!visible()) {
+    if(!state.active) {
       cancelAnimationFrame(frame); frame=0; last=0;
     } else if(!frame) {
       last=0;
       frame=requestAnimationFrame(draw);
     }
   }
-  new ResizeObserver(()=>{dirty=true;resume();}).observe(canvas);
+  // Compile shaders before the first frame so the poster stays visible while
+  // the graphics driver prepares the scene.
+  await Promise.all([pool, surface, floating].map(scene=>renderer.compileAsync(scene,camera)));
+  canvas.addEventListener('webglcontextlost',event=>{
+    event.preventDefault();
+    showing=false; notify({ type:'poster' });
+  });
   canvas.addEventListener('webglcontextrestored',()=>{dirty=true;resume();});
   let previous;
-  function disturb(e) {
-    if(!grid || ignoresWater(e)) {
-      previous=null; return;
-    }
-    const x=e.clientX,y=h-e.clientY, tap=e.type==='pointerdown';
-    if (previous && e.timeStamp-previous.t>160) previous=null;
+  function disturb({x,y:screenY,timeStamp,type}) {
+    if(!grid || !state.active || state.reduced) return;
+    const y=h-screenY, tap=type==='pointerdown';
+    if (previous && timeStamp-previous.t>160) previous=null;
     const step=unit*.045;
     const moved=previous ? hypot(x-previous.x,y-previous.y) : step;
-    if (!tap && moved<step && previous && e.timeStamp-previous.t<90) return;
+    if (!tap && moved<step && previous && timeStamp-previous.t<90) return;
     const count=tap?1:Math.min(5,Math.max(1,Math.floor(moved/step)));
     for(let j=0;j<count;j++) {
       const u=j/count, px=u?x+(previous.x-x)*u:x, py=u?y+(previous.y-y)*u:y;
       grid.drop(px/w,py/h,tap?2.8:.87);
     }
-    previous={x,y,t:e.timeStamp};
-    soundRipple(e);
+    previous={x,y,t:timeStamp};
+    notify({ type:'ripple', event:{clientX:x, clientY:screenY, type, timeStamp} });
     for(const s of swimmers) {
       const distance=hypot(s.x*w-x,s.y*h-y)/unit;
       const radius=(tap ? .33 : .15)+s.size*.42;
@@ -173,89 +185,14 @@ async function pond() {
       }
     }
   }
-  for(const event of ['pointerdown','pointermove']) window.addEventListener(event,disturb,{passive:true});
-  window.addEventListener('pointerout',e=>{if(!e.relatedTarget) previous=null;});
-  document.addEventListener('visibilitychange',resume);
-  reduce.addEventListener('change',resume);
-  new MutationObserver(resume).observe(root,{attributes:true,attributeFilter:['class']});
-  resume();
-}
-
-// On machines without hardware acceleration, use the same waves to refract
-// a pre-rendered view of the pond. Spend no CPU while the surface is still.
-function fallback() {
-  const layer=document.createElement('canvas');
-  layer.style.cssText='position:absolute;inset:0;width:100%;height:100%';
-  canvas.after(layer);
-  const ctx=layer.getContext('2d',{willReadFrequently:true});
-  if (!ctx) return;
-  let width,height,grid,source,output,last,frame,lastMove=0;
-  const picture=new Image();
-  function resize() {
-    const w=layer.clientWidth,h=layer.clientHeight;
-    if(!w || !h) return;
-    const ratio=Math.min(1,Math.sqrt(800000/(w*h)));
-    width=layer.width=Math.round(w*ratio);
-    height=layer.height=Math.round(h*ratio);
-    grid=new Surface(w,h,waterScale(w,h));
-    source=null;
-    picture.src='pond/'+(w<h?'tall':'wide')+'.webp';
-  }
-  picture.onload=()=>{
-    const scale=Math.max(width/picture.width,height/picture.height);
-    const w=picture.width*scale,h=picture.height*scale;
-    ctx.drawImage(picture,(width-w)/2,(height-h)/2,w,h);
-    source=ctx.getImageData(0,0,width,height);
-    output=ctx.createImageData(width,height);
+  return {
+    setState(next) {
+      dirty ||= next.width!==state.width || next.height!==state.height || next.dpr!==state.dpr;
+      state=next;
+      if (!state.active) previous=null;
+      resume();
+    },
+    disturb,
+    endStroke() { previous=null; },
   };
-  function draw(now) {
-    frame=0;
-    if(!source || !visible() || reduce.matches) {
-      if(source) ctx.putImageData(source,0,0);
-      return;
-    }
-    grid.update(Math.min(.075,(now-last)/1000));
-    last=now;
-    if(!grid.remaining) { ctx.putImageData(source,0,0); return; }
-    const src=source.data,dst=output.data;
-    const scale=waterScale(width,height)*.00013;
-    for(let y=0,i=0;y<height;y++) {
-      const row=Math.floor((1-(y+.5)/height)*grid.h)*grid.w;
-      for(let x=0;x<width;x++,i+=4) {
-        const k=4*(row+Math.floor(x*grid.w/width));
-        const dx=grid.pixels[k]-128,dy=grid.pixels[k+1]-128;
-        const u=clamp(Math.round(x+dx*scale),0,width-1);
-        const v=clamp(Math.round(y-dy*scale),0,height-1);
-        const p=4*(u+v*width), shine=Math.max(0,dy-dx)*.48;
-        dst[i]=src[p]+shine*.6;
-        dst[i+1]=src[p+1]+shine;
-        dst[i+2]=src[p+2]+shine;
-        dst[i+3]=255;
-      }
-    }
-    ctx.putImageData(output,0,0);
-    frame=requestAnimationFrame(draw);
-  }
-  function disturb(e) {
-    if(!source || ignoresWater(e)) return;
-    const tap=e.type==='pointerdown';
-    if (!tap && e.timeStamp-lastMove<70) return;
-    lastMove=e.timeStamp;
-    grid.drop(e.clientX/layer.clientWidth,1-e.clientY/layer.clientHeight,tap?2.8:.87);
-    soundRipple(e);
-    if(!frame) {last=performance.now();frame=requestAnimationFrame(draw);}
-  }
-  new ResizeObserver(resize).observe(layer);
-  for(const event of ['pointerdown','pointermove']) window.addEventListener(event,disturb,{passive:true});
 }
-
-let started=false;
-function start() {
-  if (!started && visible()) {
-    started=true;
-    pond().catch(error=>{console.error(error); fallback();});
-  }
-}
-new MutationObserver(start).observe(root,{attributes:true,attributeFilter:['class']});
-document.addEventListener('visibilitychange',start);
-start();

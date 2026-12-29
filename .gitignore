@@ -9,3 +9,7 @@ npm-debug.log*
 /.vercel/
 
 /site/pond/main.js
+/site/pond/start.js
+/site/app.min.js
+/site/styles.min.css
+/site/pond/worker.js

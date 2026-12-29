@@ -10,7 +10,7 @@
   <title>Meet Tully — Turtlelime</title>
   <meta name="description"
     content="An independent creative studio working across brand identity, packaging and the web." />
-  <link rel="icon" href="/media/turtlelime-mark.png" type="image/png" />
+  <link rel="icon" href="/media/favicon.png" type="image/png" />
   <link rel="apple-touch-icon" href="/media/turtlelime-mark.png" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Turtlelime" />
@@ -28,23 +28,22 @@
   "knowsAbout": ["Brand identity", "Packaging", "Web development", "UI and UX", "E-commerce"]
 }
 </script>
-  <!-- The typed lines are measured against Proto Mono (see setupTypewriter),
-     so the face is fetched in parallel with the stylesheet. crossorigin is
-     required for font preloads, even same-origin. -->
   <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/ProtoMono-Medium.woff2">
-  <link rel="stylesheet" href="styles.css" />
-  <script>
-    // Synchronous on purpose: hides the typed text before the first paint so
-    // it can't flash in fully formed. setupTypewriter removes the class; with
-    // no JS the text simply stays visible.
-    document.documentElement.classList.add('type-armed');
-  </script>
+  <link rel="stylesheet" href="styles.min.css" />
 </head>
 
 <body>
 
   <div class="backdrop" aria-hidden="true">
-    <div class="pond-backdrop"><canvas id="pond"></canvas></div>
+    <div class="pond-backdrop">
+      <picture>
+        <source media="(orientation: portrait) and (max-width: 600px)" srcset="pond/tall-small.webp">
+        <source media="(orientation: portrait)" srcset="pond/tall.webp">
+        <source media="(max-width: 1024px)" srcset="pond/wide-small.webp">
+        <img id="pondPoster" src="pond/wide.webp" fetchpriority="high" alt="">
+      </picture>
+      <canvas id="pond"></canvas>
+    </div>
   </div>
 
   <main class="page">
@@ -240,7 +239,7 @@
       <!-- Figma 140:10: a white title bar sitting on top of the video. -->
       <h1 class="about__bar" id="aboutTitle">MEET TULLY — THE FACE OF TURTLELIME.</h1>
       <figure class="about__portrait">
-        <img class="about__gif" src="media/tully-bio.gif" alt="Turtlelime studio mascot" />
+        <img class="about__gif" data-src="media/tully-bio.gif" alt="Turtlelime studio mascot" />
         <!-- The whole portrait is the contact link; a "Contact" tag follows the
            pointer over it (setupAboutPanel). -->
         <a class="about__contact" href="mailto:hello@turtlelime.com" aria-label="Email Turtlelime"></a>
@@ -304,12 +303,9 @@
   <!-- Label that follows the pointer over an open project image (Figma 116:38). -->
   <div class="cursor-label" id="cursorLabel" aria-hidden="true"></div>
 
-  <script src="vendor/gsap/gsap.min.js"></script>
-  <script src="content/projects.js"></script>
-  <script src="content/lab.js"></script>
-  <script src="content/crew.js"></script>
-  <script src="script.js" defer></script>
-  <script type="module" src="pond/main.js"></script>
+  <script src="vendor/gsap/gsap.min.js" defer></script>
+  <script src="app.min.js" defer></script>
+  <script type="module" src="pond/start.js"></script>
 </body>
 
 </html>
